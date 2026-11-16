@@ -1,0 +1,19 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+dist-ssr
+
+# Logs & caches
+*.log
+.vite
+
+# Environment & local files
+.env
+.env.*
+.DS_Store
+*.local
+
+# TypeScript incremental cache
+*.tsbuildinfo
