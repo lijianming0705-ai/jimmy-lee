@@ -18,6 +18,8 @@ function fmt(n: number): string {
   return n.toFixed(1);
 }
 
+const CJK_RE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
 export function MuchaArchFrame({
   roman,
   title,
@@ -34,6 +36,7 @@ export function MuchaArchFrame({
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
   const ribbonLabel = (bannerText || title).toUpperCase();
+  const hasCjk = CJK_RE.test(ribbonLabel);
   const vellum = '#FAF3E3';
   const goldBright = '#EAD08B';
 
@@ -63,20 +66,57 @@ export function MuchaArchFrame({
         boxSizing: 'border-box',
       }}
     >
+      <style>{`
+        @media (max-width: 820px) {
+          .mucha-arch-frame {
+            height: 100%;
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: 4px 6px 10px !important;
+          }
+          .mucha-arch-crown {
+            flex-shrink: 0;
+            margin-bottom: -10px !important;
+          }
+          .mucha-arch-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding: 16px 12px 22px !important;
+          }
+          .mucha-arch-bottom-finial,
+          .mucha-arch-corner-cabochon,
+          .mucha-arch-pilaster {
+            display: none !important;
+          }
+        }
+        @media (max-width: 560px) {
+          .mucha-arch-crown {
+            margin-bottom: -8px !important;
+          }
+        }
+      `}</style>
       {/* Top Crown Arch Header SVG (crisp geometry, never distorted) */}
       <div
         aria-hidden="true"
+        className="mucha-arch-crown"
         style={{
           position: 'relative',
           width: '100%',
           lineHeight: 0,
-          marginBottom: '-22px',
+          marginBottom: '-10px',
           zIndex: 2,
           pointerEvents: 'none',
         }}
       >
         <svg
-          viewBox="0 0 1200 184"
+          viewBox="0 0 1200 188"
           width="100%"
           preserveAspectRatio="xMidYMid meet"
           style={{ display: 'block', overflow: 'visible' }}
@@ -104,27 +144,27 @@ export function MuchaArchFrame({
             {/* Curved ribbon text path */}
             <path
               id={`${uid}-ribbon-path`}
-              d="M 278 132 Q 600 66 922 132"
+              d="M 232 147 Q 600 82 968 147"
               fill="none"
             />
           </defs>
 
           {/* Ornamental side spandrel panels */}
           <path
-            d="M 18 172 L 18 104 Q 18 76 46 76 L 190 76 C 248 76, 316 14, 600 14 C 884 14, 952 76, 1010 76 L 1154 76 Q 1182 76 1182 104 L 1182 172 Z"
+            d="M 18 180 L 18 104 Q 18 76 46 76 L 190 76 C 248 76, 316 14, 600 14 C 884 14, 952 76, 1010 76 L 1154 76 Q 1182 76 1182 104 L 1182 180 Z"
             fill={`url(#${uid}-vellum)`}
             fillOpacity="0.86"
             stroke={inkColor}
             strokeWidth="2.6"
           />
           <path
-            d="M 27 166 L 27 108 Q 27 85 50 85 L 196 85 C 254 85, 326 24, 600 24 C 874 24, 946 85, 1004 85 L 1150 85 Q 1173 85 1173 108 L 1173 166"
+            d="M 27 174 L 27 108 Q 27 85 50 85 L 196 85 C 254 85, 326 24, 600 24 C 874 24, 946 85, 1004 85 L 1150 85 Q 1173 85 1173 108 L 1173 174"
             fill="none"
             stroke={`url(#${uid}-gold)`}
             strokeWidth="3.2"
           />
           <path
-            d="M 33 166 L 33 111 Q 33 91 53 91 L 200 91 C 260 91, 332 31, 600 31 C 868 31, 940 91, 1000 91 L 1147 91 Q 1167 91 1167 111 L 1167 166"
+            d="M 33 174 L 33 111 Q 33 91 53 91 L 200 91 C 260 91, 332 31, 600 31 C 868 31, 940 91, 1000 91 L 1147 91 Q 1167 91 1167 111 L 1167 174"
             fill="none"
             stroke={inkColor}
             strokeWidth="0.95"
@@ -243,27 +283,27 @@ export function MuchaArchFrame({
 
           {/* Flowing curved Art Nouveau ribbon banner */}
           <path
-            d="M 218 118 Q 600 44 982 118 L 964 154 Q 600 88 236 154 Z"
+            d="M 218 122 Q 600 54 982 122 L 964 162 Q 600 98 236 162 Z"
             fill={vellum}
             stroke={inkColor}
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
           <path
-            d="M 232 123 Q 600 54 968 123"
+            d="M 232 127 Q 600 62 968 127"
             fill="none"
             stroke={goldColor}
             strokeWidth="1.2"
           />
           <path
-            d="M 244 147 Q 600 82 956 147"
+            d="M 244 156 Q 600 92 956 156"
             fill="none"
             stroke={goldColor}
             strokeWidth="1"
           />
           {/* Ribbon swallowtails */}
           <path
-            d="M 218 118 L 194 128 L 210 140 L 198 156 L 236 154 Z"
+            d="M 218 122 L 194 132 L 210 144 L 198 160 L 236 162 Z"
             fill={accentColor}
             fillOpacity="0.28"
             stroke={inkColor}
@@ -271,7 +311,7 @@ export function MuchaArchFrame({
             strokeLinejoin="round"
           />
           <path
-            d="M 982 118 L 1006 128 L 990 140 L 1002 156 L 964 154 Z"
+            d="M 982 122 L 1006 132 L 990 144 L 1002 160 L 964 162 Z"
             fill={accentColor}
             fillOpacity="0.28"
             stroke={inkColor}
@@ -281,11 +321,11 @@ export function MuchaArchFrame({
 
           <text
             fill={inkColor}
-            fontSize="18.5"
+            fontSize={hasCjk ? '16' : '16.5'}
             fontWeight="700"
-            letterSpacing="4.6"
-            fontFamily="'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif"
-            style={{ wordSpacing: '0.16em' }}
+            letterSpacing={hasCjk ? '2.8' : '4.6'}
+            fontFamily="'Cinzel Decorative', 'Cormorant Garamond', 'Noto Serif SC', 'Noto Serif JP', 'Noto Serif KR', Georgia, serif"
+            style={{ wordSpacing: hasCjk ? '0.06em' : '0.16em' }}
           >
             <textPath
               href={`#${uid}-ribbon-path`}
@@ -296,17 +336,17 @@ export function MuchaArchFrame({
             </textPath>
           </text>
 
-          {/* Gilded Roman Numeral Keystone Medallion (lowered for top HUD clearance) */}
-          <g transform="translate(600 54)">
-            <circle cx="0" cy="0" r="32" fill={`url(#${uid}-gold)`} stroke={inkColor} strokeWidth="2.5" />
-            <circle cx="0" cy="0" r="26" fill={vellum} stroke={inkColor} strokeWidth="1" />
-            <circle cx="0" cy="0" r="22" fill={accentColor} fillOpacity="0.18" stroke={goldColor} strokeWidth="1.2" />
+          {/* Gilded Roman Numeral Keystone Medallion */}
+          <g transform="translate(600 44)">
+            <circle cx="0" cy="0" r="28" fill={`url(#${uid}-gold)`} stroke={inkColor} strokeWidth="2.5" />
+            <circle cx="0" cy="0" r="22.5" fill={vellum} stroke={inkColor} strokeWidth="1" />
+            <circle cx="0" cy="0" r="18.5" fill={accentColor} fillOpacity="0.18" stroke={goldColor} strokeWidth="1.2" />
             <text
               x="0"
-              y="7"
+              y="6.5"
               textAnchor="middle"
               fill={inkColor}
-              fontSize="19"
+              fontSize="17.5"
               fontWeight="700"
               fontFamily="'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif"
             >
@@ -317,7 +357,7 @@ export function MuchaArchFrame({
           {subtitle && (
             <text
               x="600"
-              y="156"
+              y="154"
               textAnchor="middle"
               fill={inkColor}
               fillOpacity="0.78"
@@ -334,6 +374,8 @@ export function MuchaArchFrame({
 
       {/* Main Architectural Body with Dual-Weight Sepia Frame & Side Whiplash Pilasters */}
       <div
+        className="mucha-arch-body"
+        data-chamber-scroll="true"
         style={{
           position: 'relative',
           background: 'linear-gradient(180deg, rgba(250, 243, 227, 0.90) 0%, rgba(242, 230, 204, 0.86) 100%)',
@@ -347,102 +389,104 @@ export function MuchaArchFrame({
           zIndex: 1,
         }}
       >
-        {/* Left Whiplash Pilaster with Lily Buds */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 28 420"
-          preserveAspectRatio="none"
-          style={{
-            position: 'absolute',
-            left: '-14px',
-            top: '20px',
-            width: '28px',
-            height: 'calc(100% - 40px)',
-            pointerEvents: 'none',
-            zIndex: 3,
-          }}
-        >
-          <path d="M 14 0 C 4 82, 24 148, 14 210 C 4 272, 24 342, 14 420" fill="none" stroke={inkColor} strokeWidth="2.4" />
-          <path d="M 14 0 C 4 82, 24 148, 14 210 C 4 272, 24 342, 14 420" fill="none" stroke={goldColor} strokeWidth="1" />
-          <circle cx="14" cy="48" r="6" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
-          <circle cx="14" cy="210" r="7" fill={goldColor} stroke={inkColor} strokeWidth="1.3" />
-          <circle cx="14" cy="372" r="6" fill={secondaryColor} stroke={inkColor} strokeWidth="1.2" />
-        </svg>
-
-        {/* Right Whiplash Pilaster with Lily Buds */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 28 420"
-          preserveAspectRatio="none"
-          style={{
-            position: 'absolute',
-            right: '-14px',
-            top: '20px',
-            width: '28px',
-            height: 'calc(100% - 40px)',
-            pointerEvents: 'none',
-            zIndex: 3,
-          }}
-        >
-          <path d="M 14 0 C 24 82, 4 148, 14 210 C 24 272, 4 342, 14 420" fill="none" stroke={inkColor} strokeWidth="2.4" />
-          <path d="M 14 0 C 24 82, 4 148, 14 210 C 24 272, 4 342, 14 420" fill="none" stroke={goldColor} strokeWidth="1" />
-          <circle cx="14" cy="48" r="6" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
-          <circle cx="14" cy="210" r="7" fill={goldColor} stroke={inkColor} strokeWidth="1.3" />
-          <circle cx="14" cy="372" r="6" fill={secondaryColor} stroke={inkColor} strokeWidth="1.2" />
-        </svg>
-
-        {/* Bottom-left & bottom-right faceted cabochon corner medallions */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 36 36"
-          width="30"
-          height="30"
-          style={{ position: 'absolute', left: '-12px', bottom: '-12px', pointerEvents: 'none', zIndex: 4 }}
-        >
-          <circle cx="18" cy="18" r="15" fill={goldColor} stroke={inkColor} strokeWidth="2" />
-          <circle cx="18" cy="18" r="9.5" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
-          <circle cx="15" cy="15" r="2.8" fill={vellum} opacity="0.72" />
-        </svg>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 36 36"
-          width="30"
-          height="30"
-          style={{ position: 'absolute', right: '-12px', bottom: '-12px', pointerEvents: 'none', zIndex: 4 }}
-        >
-          <circle cx="18" cy="18" r="15" fill={goldColor} stroke={inkColor} strokeWidth="2" />
-          <circle cx="18" cy="18" r="9.5" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
-          <circle cx="15" cy="15" r="2.8" fill={vellum} opacity="0.72" />
-        </svg>
-
-        {/* Bottom center finial badge */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 180 28"
-          width="160"
-          height="26"
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: '-13px',
-            transform: 'translateX(-50%)',
-            pointerEvents: 'none',
-            zIndex: 4,
-          }}
-        >
-          <path
-            d="M 8 14 Q 50 2 90 4 Q 130 2 172 14 Q 130 26 90 24 Q 50 26 8 14 Z"
-            fill={vellum}
-            stroke={inkColor}
-            strokeWidth="2"
-          />
-          <circle cx="90" cy="14" r="6" fill={goldColor} stroke={inkColor} strokeWidth="1.2" />
-          <circle cx="52" cy="14" r="2.8" fill={accentColor} stroke={inkColor} strokeWidth="0.9" />
-          <circle cx="128" cy="14" r="2.8" fill={accentColor} stroke={inkColor} strokeWidth="0.9" />
-        </svg>
-
         {children}
       </div>
+
+      {/* Frame-anchored outer ornaments (kept outside scrollable .mucha-arch-body) */}
+      <svg
+        aria-hidden="true"
+        className="mucha-arch-pilaster"
+        viewBox="0 0 28 420"
+        preserveAspectRatio="none"
+        style={{
+          position: 'absolute',
+          left: '12px',
+          top: '170px',
+          width: '28px',
+          height: 'calc(100% - 210px)',
+          pointerEvents: 'none',
+          zIndex: 3,
+        }}
+      >
+        <path d="M 14 0 C 4 82, 24 148, 14 210 C 4 272, 24 342, 14 420" fill="none" stroke={inkColor} strokeWidth="2.4" />
+        <path d="M 14 0 C 4 82, 24 148, 14 210 C 4 272, 24 342, 14 420" fill="none" stroke={goldColor} strokeWidth="1" />
+        <circle cx="14" cy="48" r="6" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
+        <circle cx="14" cy="210" r="7" fill={goldColor} stroke={inkColor} strokeWidth="1.3" />
+        <circle cx="14" cy="372" r="6" fill={secondaryColor} stroke={inkColor} strokeWidth="1.2" />
+      </svg>
+
+      <svg
+        aria-hidden="true"
+        className="mucha-arch-pilaster"
+        viewBox="0 0 28 420"
+        preserveAspectRatio="none"
+        style={{
+          position: 'absolute',
+          right: '12px',
+          top: '170px',
+          width: '28px',
+          height: 'calc(100% - 210px)',
+          pointerEvents: 'none',
+          zIndex: 3,
+        }}
+      >
+        <path d="M 14 0 C 24 82, 4 148, 14 210 C 24 272, 4 342, 14 420" fill="none" stroke={inkColor} strokeWidth="2.4" />
+        <path d="M 14 0 C 24 82, 4 148, 14 210 C 24 272, 4 342, 14 420" fill="none" stroke={goldColor} strokeWidth="1" />
+        <circle cx="14" cy="48" r="6" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
+        <circle cx="14" cy="210" r="7" fill={goldColor} stroke={inkColor} strokeWidth="1.3" />
+        <circle cx="14" cy="372" r="6" fill={secondaryColor} stroke={inkColor} strokeWidth="1.2" />
+      </svg>
+
+      <svg
+        aria-hidden="true"
+        className="mucha-arch-corner-cabochon"
+        viewBox="0 0 36 36"
+        width="30"
+        height="30"
+        style={{ position: 'absolute', left: '14px', bottom: '12px', pointerEvents: 'none', zIndex: 4 }}
+      >
+        <circle cx="18" cy="18" r="15" fill={goldColor} stroke={inkColor} strokeWidth="2" />
+        <circle cx="18" cy="18" r="9.5" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
+        <circle cx="15" cy="15" r="2.8" fill={vellum} opacity="0.72" />
+      </svg>
+      <svg
+        aria-hidden="true"
+        className="mucha-arch-corner-cabochon"
+        viewBox="0 0 36 36"
+        width="30"
+        height="30"
+        style={{ position: 'absolute', right: '14px', bottom: '12px', pointerEvents: 'none', zIndex: 4 }}
+      >
+        <circle cx="18" cy="18" r="15" fill={goldColor} stroke={inkColor} strokeWidth="2" />
+        <circle cx="18" cy="18" r="9.5" fill={accentColor} stroke={inkColor} strokeWidth="1.2" />
+        <circle cx="15" cy="15" r="2.8" fill={vellum} opacity="0.72" />
+      </svg>
+
+      <svg
+        aria-hidden="true"
+        className="mucha-arch-bottom-finial"
+        viewBox="0 0 180 28"
+        width="160"
+        height="26"
+        style={{
+          position: 'absolute',
+          left: '50%',
+          bottom: '11px',
+          transform: 'translateX(-50%)',
+          pointerEvents: 'none',
+          zIndex: 4,
+        }}
+      >
+        <path
+          d="M 8 14 Q 50 2 90 4 Q 130 2 172 14 Q 130 26 90 24 Q 50 26 8 14 Z"
+          fill={vellum}
+          stroke={inkColor}
+          strokeWidth="2"
+        />
+        <circle cx="90" cy="14" r="6" fill={goldColor} stroke={inkColor} strokeWidth="1.2" />
+        <circle cx="52" cy="14" r="2.8" fill={accentColor} stroke={inkColor} strokeWidth="0.9" />
+        <circle cx="128" cy="14" r="2.8" fill={accentColor} stroke={inkColor} strokeWidth="0.9" />
+      </svg>
     </div>
   );
 }

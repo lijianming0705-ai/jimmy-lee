@@ -149,6 +149,15 @@ dialog[open]::backdrop {
   }
 }
 
+@media (max-width: 720px) {
+  dialog.mucha-folio-dialog {
+    width: calc(100dvw - 18px);
+    max-width: calc(100dvw - 18px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 18px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Ambient Byzantine Halo Rotation (opted-in when motion is allowed)
    -------------------------------------------------------------------------- */

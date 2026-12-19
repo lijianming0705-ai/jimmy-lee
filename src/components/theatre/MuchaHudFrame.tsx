@@ -1,5 +1,6 @@
 import { type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
+import { LOCALES, getLocalizedContent } from '../../data/i18n';
 import { MUCHA_CHAMBERS } from '../../data/profile';
 import { STATION_COUNT, type TransitionDirection, useSpatialStore } from '../../store/spatialStore';
 
@@ -97,8 +98,6 @@ function CornerFiligree({
 
   const posStyle: CSSProperties = {
     position: 'absolute',
-    width: '54px',
-    height: '54px',
     pointerEvents: 'none',
     transform: transforms[position],
     ...(position.includes('t') ? { top: '6px' } : { bottom: '6px' }),
@@ -107,7 +106,12 @@ function CornerFiligree({
   };
 
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" style={posStyle}>
+    <svg
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      className={`mucha-hud-corner mucha-hud-corner--${position}`}
+      style={posStyle}
+    >
       <path d="M 4 56 L 4 14 C 4 8, 8 4, 14 4 L 56 4" fill="none" stroke={gold} strokeWidth="2.1" />
       <path d="M 9 48 L 9 18 C 9 12, 12 9, 18 9 L 48 9" fill="none" stroke={ink} strokeWidth="0.85" strokeOpacity="0.55" />
       <path
@@ -124,6 +128,8 @@ function CornerFiligree({
 }
 
 export function MuchaHudFrame() {
+  const locale = useSpatialStore((state) => state.locale);
+  const setLocale = useSpatialStore((state) => state.setLocale);
   const activeStation = useSpatialStore((state) => state.activeStation);
   const targetProgress = useSpatialStore((state) => state.targetProgress);
   const atelierExplodedView = useSpatialStore((state) => state.atelierExplodedView);
@@ -133,12 +139,15 @@ export function MuchaHudFrame() {
   const toggleAmbientPaused = useSpatialStore((state) => state.toggleAmbientPaused);
   const toggleAutoCruise = useSpatialStore((state) => state.toggleAutoCruise);
 
+  const t = getLocalizedContent(locale);
   const activeChamber = MUCHA_CHAMBERS[activeStation] ?? MUCHA_CHAMBERS[0];
+  const chamberStrings = t.chambers[activeStation] ?? t.chambers[0];
   const { gold, goldBright, ink, inkSoft, primary, parchment } = activeChamber.palette;
 
   const progressPct = Math.max(0, Math.min(100, targetProgress * 100));
   const arcTotalLength = 264;
   const arcDashOffset = arcTotalLength * (1 - progressPct / 100);
+  const isCjk = locale !== 'en';
 
   const hudVars: CSSProperties = {
     ['--hud-gold' as string]: gold,
@@ -151,6 +160,7 @@ export function MuchaHudFrame() {
 
   return (
     <div
+      className="mucha-hud-root"
       style={{
         position: 'fixed',
         inset: 0,
@@ -162,12 +172,13 @@ export function MuchaHudFrame() {
       {/* Perimeter Gilded Hairline Frame */}
       <div
         aria-hidden="true"
+        className="mucha-hud-border"
         style={{
           position: 'absolute',
           inset: '10px',
           border: `1.5px solid ${gold}`,
           borderRadius: '4px',
-          boxShadow: `inset 0 0 0 3px rgba(250, 243, 227, 0.35), inset 0 0 0 4px rgba(44, 30, 24, 0.2)`,
+          boxShadow: 'inset 0 0 0 3px rgba(250, 243, 227, 0.35), inset 0 0 0 4px rgba(44, 30, 24, 0.2)',
           pointerEvents: 'none',
           opacity: 0.82,
         }}
@@ -194,13 +205,14 @@ export function MuchaHudFrame() {
           background: 'linear-gradient(180deg, rgba(250, 243, 227, 0.94) 0%, rgba(236, 222, 194, 0.92) 100%)',
           border: `1.5px solid ${gold}`,
           borderRadius: '999px',
-          boxShadow: `0 5px 18px rgba(44, 30, 24, 0.14), inset 0 1px 0 rgba(255,255,255,0.65)`,
+          boxShadow: '0 5px 18px rgba(44, 30, 24, 0.14), inset 0 1px 0 rgba(255,255,255,0.65)',
           backdropFilter: 'blur(6px)',
-          maxWidth: 'min(480px, calc(100vw - 420px))',
+          maxWidth: 'min(450px, calc(100vw - 560px))',
         }}
       >
         <span
           aria-hidden="true"
+          className="mucha-hud-cartouche-num"
           style={{
             width: '22px',
             height: '22px',
@@ -231,24 +243,26 @@ export function MuchaHudFrame() {
           }}
         >
           <span
+            className="mucha-hud-brand"
             style={{
-              fontFamily: "'Cinzel Decorative', Georgia, serif",
-              fontSize: '0.58rem',
-              letterSpacing: '0.16em',
-              wordSpacing: '0.16em',
+              fontFamily: "var(--mucha-font-display, 'Cinzel Decorative', Georgia, serif)",
+              fontSize: '0.56rem',
+              letterSpacing: isCjk ? '0.08em' : '0.16em',
+              wordSpacing: isCjk ? '0.06em' : '0.16em',
               color: inkSoft,
               fontWeight: 700,
               whiteSpace: 'nowrap',
             }}
           >
-            L&apos;ATELIER DE JIMMY LEE
+            {t.hud.brand}
           </span>
           <span
+            className="mucha-hud-title"
             style={{
-              fontFamily: "'Cormorant Garamond', Georgia, serif",
-              fontSize: '0.88rem',
+              fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
+              fontSize: '0.86rem',
               fontWeight: 700,
-              letterSpacing: '0.05em',
+              letterSpacing: '0.04em',
               color: ink,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -256,37 +270,94 @@ export function MuchaHudFrame() {
               maxWidth: '100%',
             }}
           >
-            {activeChamber.roman} · {activeChamber.frenchTitle} · {activeChamber.chineseTitle}
+            <span className="mucha-hud-title-desktop">
+              {activeChamber.roman} · {activeChamber.frenchTitle} · {chamberStrings.localizedTitle}
+            </span>
+            <span className="mucha-hud-title-mobile">{chamberStrings.localizedTitle}</span>
           </span>
         </div>
       </header>
 
-        {/* Top-Right Control Plinth */}
+      {/* Top-Right Control Plinth (4-Language Switcher + 3D Layers + Auto-Tour + Motion Toggle) */}
+      <div
+        role="toolbar"
+        aria-label={t.hud.controlsAria}
+        className="mucha-hud-toolbar"
+        style={{
+          position: 'absolute',
+          top: '12px',
+          right: '22px',
+          pointerEvents: 'auto',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+        }}
+      >
+        {/* Art Nouveau 4-Language Switcher */}
         <div
-          role="toolbar"
-          aria-label="Theatre viewing controls"
+          role="group"
+          aria-label={t.hud.langSwitcherAria}
+          className="mucha-lang-switcher"
           style={{
-            position: 'absolute',
-            top: '12px',
-            right: '24px',
-            pointerEvents: 'auto',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '7px',
+            gap: '2px',
+            padding: '2px',
+            borderRadius: '999px',
+            border: `1.25px solid ${gold}`,
+            background: 'rgba(250, 243, 227, 0.94)',
+            boxShadow: '0 4px 12px rgba(44, 30, 24, 0.1)',
+            backdropFilter: 'blur(6px)',
           }}
         >
+          {LOCALES.map((opt) => {
+            const isSelected = locale === opt.code;
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={opt.label}
+                title={opt.label}
+                onClick={() => setLocale(opt.code)}
+                className="mucha-lang-btn mucha-interactive"
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '4px 7px',
+                  cursor: 'pointer',
+                  fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  whiteSpace: 'nowrap',
+                  background: isSelected
+                    ? `linear-gradient(135deg, ${goldBright} 0%, ${gold} 72%, #A97C36 100%)`
+                    : 'transparent',
+                  color: isSelected ? '#1E1510' : inkSoft,
+                  boxShadow: isSelected ? 'inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 3px rgba(44,30,24,0.2)' : 'none',
+                  transition: 'background 0.22s ease, color 0.22s ease',
+                }}
+              >
+                <span className="mucha-lang-full">{opt.label}</span>
+                <span className="mucha-lang-short">{opt.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Prominent 3D Exploded Layer Toggle */}
         <button
           type="button"
           aria-pressed={atelierExplodedView}
           onClick={toggleAtelierView}
-          title="Toggle 3D exploded layer view (Key: L)"
-          className="mucha-interactive"
+          title={t.hud.layerTitle}
+          className="mucha-interactive mucha-hud-layer-btn"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
-            padding: '6px 12px',
+            gap: '5px',
+            padding: '5px 11px',
             borderRadius: '999px',
             cursor: 'pointer',
             border: `1.5px solid ${atelierExplodedView ? ink : gold}`,
@@ -294,80 +365,83 @@ export function MuchaHudFrame() {
               ? `linear-gradient(135deg, ${goldBright} 0%, ${gold} 58%, #A97C36 100%)`
               : 'rgba(250, 243, 227, 0.94)',
             color: atelierExplodedView ? '#1E1510' : ink,
-            fontFamily: "'Cormorant Garamond', Georgia, serif",
-            fontSize: '0.84rem',
+            fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
+            fontSize: '0.82rem',
             fontWeight: 700,
-            letterSpacing: '0.05em',
+            letterSpacing: '0.04em',
             boxShadow: atelierExplodedView
-              ? `0 0 18px rgba(200, 157, 84, 0.55), inset 0 1px 0 rgba(255,255,255,0.6)`
-              : `0 4px 12px rgba(44, 30, 24, 0.12)`,
+              ? '0 0 18px rgba(200, 157, 84, 0.55), inset 0 1px 0 rgba(255,255,255,0.6)'
+              : '0 4px 12px rgba(44, 30, 24, 0.12)',
             transition: 'background 0.28s ease, color 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease',
             backdropFilter: 'blur(6px)',
             whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M8 2L14 5.2L8 8.4L2 5.2L8 2Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
             <path d="M2 8.2L8 11.4L14 8.2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M2 11.2L8 14.2L14 11.2" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" opacity="0.72" />
           </svg>
-          <span>{atelierExplodedView ? '剧场正视' : '三维层析'}</span>
+          <span className="mucha-hud-layer-full">{atelierExplodedView ? t.hud.layerFront : t.hud.layerExplode}</span>
+          <span className="mucha-hud-layer-short">3D</span>
         </button>
 
         {/* Auto-Tour Toggle (label switches -> no aria-pressed per WCAG) */}
         <button
           type="button"
           onClick={toggleAutoCruise}
-          title="Toggle guided gallery cruise"
-          className="mucha-interactive"
+          title={t.hud.tourTitle}
+          className="mucha-interactive mucha-hud-tour-btn"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '5px',
-            padding: '7px 11px',
+            padding: '5px 10px',
             borderRadius: '999px',
             cursor: 'pointer',
             border: `1.25px solid ${autoCruise ? primary : gold}`,
-            background: autoCruise ? primary : 'rgba(250, 243, 227, 0.9)',
+            background: autoCruise ? primary : 'rgba(250, 243, 227, 0.94)',
             color: autoCruise ? '#FAF3E3' : ink,
-            fontFamily: "'Cormorant Garamond', Georgia, serif",
-            fontSize: '0.82rem',
+            fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
+            fontSize: '0.8rem',
             fontWeight: 700,
-            letterSpacing: '0.05em',
+            letterSpacing: '0.03em',
             boxShadow: '0 4px 12px rgba(44, 30, 24, 0.1)',
             transition: 'background 0.25s ease, color 0.25s ease, border-color 0.25s ease',
             backdropFilter: 'blur(6px)',
             whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
         >
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <circle cx="6" cy="6" r="4.6" stroke="currentColor" strokeWidth="1.2" />
             <path d="M4.8 3.9L8.3 6L4.8 8.1V3.9Z" fill="currentColor" />
           </svg>
-          <span>{autoCruise ? 'Stop Tour' : 'Auto-Tour'}</span>
+          <span className="mucha-hud-tour-label">{autoCruise ? t.hud.stopTour : t.hud.autoTour}</span>
         </button>
 
         {/* WCAG 2.2.2 Pause / Resume Motion (label switches -> NO aria-pressed) */}
         <button
           type="button"
           onClick={toggleAmbientPaused}
-          aria-label={ambientPaused ? 'Resume Motion' : 'Pause Motion'}
-          title={ambientPaused ? 'Resume ambient motion' : 'Pause ambient motion'}
-          className="mucha-interactive"
+          aria-label={ambientPaused ? t.hud.resumeMotion : t.hud.pauseMotion}
+          title={ambientPaused ? t.hud.resumeMotion : t.hud.pauseMotion}
+          className="mucha-interactive mucha-hud-motion-btn"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '5px',
-            padding: '6px 10px',
+            padding: '5px 9px',
             borderRadius: '999px',
             cursor: 'pointer',
             border: `1.25px solid ${gold}`,
             background: ambientPaused ? 'rgba(44, 30, 24, 0.92)' : 'rgba(250, 243, 227, 0.94)',
             color: ambientPaused ? goldBright : ink,
-            fontFamily: "'Cormorant Garamond', Georgia, serif",
-            fontSize: '0.82rem',
+            fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
+            fontSize: '0.8rem',
             fontWeight: 700,
-            letterSpacing: '0.04em',
+            letterSpacing: '0.03em',
             boxShadow: '0 4px 12px rgba(44, 30, 24, 0.1)',
             transition: 'background 0.25s ease, color 0.25s ease',
             backdropFilter: 'blur(6px)',
@@ -386,14 +460,15 @@ export function MuchaHudFrame() {
             </svg>
           )}
           <span className="mucha-hud-motion-label">
-            {ambientPaused ? 'Resume Motion' : 'Pause Motion'}
+            {ambientPaused ? t.hud.resumeMotion : t.hud.pauseMotion}
           </span>
         </button>
       </div>
 
       {/* Bottom 5-Point Astrolabe Compass Navigation */}
       <nav
-        aria-label="Chamber navigation"
+        aria-label={t.hud.navAria}
+        className="mucha-hud-nav"
         style={{
           position: 'absolute',
           bottom: '22px',
@@ -407,6 +482,7 @@ export function MuchaHudFrame() {
         }}
       >
         <div
+          className="mucha-hud-astrolabe"
           style={{
             position: 'relative',
             display: 'flex',
@@ -424,6 +500,7 @@ export function MuchaHudFrame() {
           <svg
             aria-hidden="true"
             viewBox="0 0 280 28"
+            className="mucha-hud-arc"
             style={{
               position: 'absolute',
               left: '50%',
@@ -458,8 +535,9 @@ export function MuchaHudFrame() {
           <button
             type="button"
             disabled={activeStation === 0}
-            aria-label="Previous chamber"
+            aria-label={t.hud.prevChamber}
             onClick={() => navigateWithTransition(activeStation - 1)}
+            className="mucha-hud-step-btn"
             style={{
               position: 'relative',
               zIndex: 2,
@@ -474,6 +552,7 @@ export function MuchaHudFrame() {
               alignItems: 'center',
               justifyContent: 'center',
               padding: 0,
+              flexShrink: 0,
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -482,18 +561,20 @@ export function MuchaHudFrame() {
           </button>
 
           {/* Five Roman Numeral Astrolabe Medallions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative', zIndex: 2 }}>
+          <div className="mucha-hud-medallions" style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative', zIndex: 2 }}>
             {MUCHA_CHAMBERS.map((chamber) => {
               const isCurrent = chamber.index === activeStation;
+              const label = t.chambers[chamber.index]?.navLabel ?? chamber.englishTitle;
+              const title = t.chambers[chamber.index]?.localizedTitle ?? chamber.frenchTitle;
               return (
                 <button
                   key={chamber.code}
                   type="button"
-                  aria-label={`${chamber.roman} ${chamber.englishTitle} (${chamber.frenchTitle})`}
+                  aria-label={`${chamber.roman} ${label} (${title})`}
                   aria-current={isCurrent ? 'step' : undefined}
-                  title={`${chamber.roman} · ${chamber.englishTitle} — ${chamber.frenchTitle}`}
+                  title={`${chamber.roman} · ${label} — ${title}`}
                   onClick={() => navigateWithTransition(chamber.index)}
-                  className="mucha-interactive"
+                  className={`mucha-interactive mucha-hud-dot${isCurrent ? ' is-current' : ''}`}
                   style={{
                     position: 'relative',
                     width: isCurrent ? '36px' : '30px',
@@ -512,6 +593,7 @@ export function MuchaHudFrame() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: 0,
+                    flexShrink: 0,
                     boxShadow: isCurrent
                       ? `0 0 14px ${chamber.palette.glow}, inset 0 1px 0 rgba(255,255,255,0.75)`
                       : '0 2px 6px rgba(44, 30, 24, 0.1)',
@@ -528,8 +610,9 @@ export function MuchaHudFrame() {
           <button
             type="button"
             disabled={activeStation === STATION_COUNT - 1}
-            aria-label="Next chamber"
+            aria-label={t.hud.nextChamber}
             onClick={() => navigateWithTransition(activeStation + 1)}
+            className="mucha-hud-step-btn"
             style={{
               position: 'relative',
               zIndex: 2,
@@ -544,6 +627,7 @@ export function MuchaHudFrame() {
               alignItems: 'center',
               justifyContent: 'center',
               padding: 0,
+              flexShrink: 0,
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -555,20 +639,21 @@ export function MuchaHudFrame() {
         {/* Active Station Caption + Percentage Readout */}
         <div
           aria-hidden="true"
+          className="mucha-hud-caption"
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
             fontSize: '0.76rem',
             fontWeight: 600,
-            letterSpacing: '0.12em',
+            letterSpacing: isCjk ? '0.06em' : '0.12em',
             color: inkSoft,
             textTransform: 'uppercase',
             textShadow: '0 1px 0 rgba(250,243,227,0.85)',
           }}
         >
-          <span>{activeChamber.englishTitle}</span>
+          <span>{chamberStrings.navLabel}</span>
           <span style={{ opacity: 0.5 }}>·</span>
           <span>{Math.round(progressPct)}%</span>
         </div>
@@ -583,35 +668,171 @@ export function MuchaHudFrame() {
           bottom: '22px',
           left: '64px',
           pointerEvents: 'none',
-          fontFamily: "'Cormorant Garamond', Georgia, serif",
+          fontFamily: "var(--mucha-font-serif, 'Cormorant Garamond', Georgia, serif)",
           fontSize: '0.76rem',
           fontWeight: 600,
-          letterSpacing: '0.07em',
+          letterSpacing: isCjk ? '0.03em' : '0.07em',
           color: inkSoft,
           opacity: 0.84,
           whiteSpace: 'nowrap',
         }}
       >
-        Scroll · Keys 1–5 · L: 3D Layers · Esc: Close Folio
+        {t.hud.hintDesktop}
       </div>
 
-      {/* Inline responsive adjustments so narrow viewports stay uncluttered */}
+      {/* Responsive & Safe-Area HUD Styling */}
       <style>{`
-        @media (max-width: 1120px) {
+        .mucha-hud-corner {
+          width: 54px;
+          height: 54px;
+        }
+        .mucha-hud-title-mobile,
+        .mucha-lang-short,
+        .mucha-hud-layer-short {
+          display: none;
+        }
+
+        @media (max-width: 1560px) {
+          .mucha-lang-full {
+            display: none;
+          }
+          .mucha-lang-short {
+            display: inline;
+          }
+          .mucha-hud-toolbar {
+            gap: 5px !important;
+          }
+          .mucha-hud-layer-btn,
+          .mucha-hud-tour-btn,
+          .mucha-hud-motion-btn {
+            padding: 4px 8px !important;
+            font-size: 0.78rem !important;
+          }
+          .mucha-lang-btn {
+            padding: 4px 6px !important;
+          }
+        }
+
+        @media (max-width: 1400px) {
+          .mucha-hud-cartouche {
+            top: 12px !important;
+            left: 34px !important;
+            transform: none !important;
+            max-width: min(460px, calc(100vw - 520px)) !important;
+          }
+        }
+
+        @media (max-width: 1180px) {
           .mucha-hud-hint {
             display: none !important;
           }
-          .mucha-hud-motion-label {
+          .mucha-hud-motion-label,
+          .mucha-hud-tour-label {
             display: none;
           }
-        }
-        @media (max-width: 720px) {
           .mucha-hud-cartouche {
-            top: 8px !important;
-            left: 14px !important;
+            max-width: min(440px, calc(100vw - 360px)) !important;
+          }
+        }
+
+        @media (max-width: 960px) {
+          .mucha-hud-cartouche {
+            max-width: min(380px, calc(100vw - 320px)) !important;
+          }
+        }
+
+        @media (max-width: 820px) {
+          .mucha-hud-cartouche {
+            top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+            left: 10px !important;
             transform: none !important;
-            max-width: calc(100vw - 200px) !important;
-            padding: 5px 12px !important;
+            padding: 4px 10px !important;
+            gap: 6px !important;
+            max-width: calc(100dvw - 238px) !important;
+          }
+          .mucha-hud-toolbar {
+            top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+            right: 10px !important;
+            gap: 5px !important;
+          }
+          .mucha-hud-nav {
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+            max-width: calc(100dvw - 20px) !important;
+          }
+          .mucha-hud-title-desktop {
+            display: none;
+          }
+          .mucha-hud-title-mobile {
+            display: inline;
+          }
+          .mucha-hud-layer-full {
+            display: none;
+          }
+          .mucha-hud-layer-short {
+            display: inline;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .mucha-hud-border {
+            inset: 5px !important;
+          }
+          .mucha-hud-corner {
+            width: 26px !important;
+            height: 26px !important;
+          }
+          .mucha-hud-brand {
+            display: none !important;
+          }
+          .mucha-hud-tour-btn {
+            display: none !important;
+          }
+          .mucha-hud-cartouche {
+            max-width: calc(100dvw - 220px) !important;
+            height: 36px;
+          }
+          .mucha-lang-btn {
+            padding: 5px 6px !important;
+            min-width: 24px;
+            min-height: 26px;
+            font-size: 0.72rem !important;
+          }
+          .mucha-hud-layer-btn,
+          .mucha-hud-motion-btn {
+            height: 32px !important;
+            padding: 4px 8px !important;
+          }
+          .mucha-hud-astrolabe {
+            width: calc(100dvw - 18px) !important;
+            max-width: 382px !important;
+            justify-content: space-between !important;
+            gap: 4px !important;
+            padding: 5px 8px !important;
+          }
+          .mucha-hud-medallions {
+            gap: 6px !important;
+            flex: 1 1 auto;
+            justify-content: space-evenly;
+          }
+          .mucha-hud-arc {
+            width: calc(100% - 74px) !important;
+          }
+          .mucha-hud-step-btn {
+            width: 34px !important;
+            height: 34px !important;
+          }
+          .mucha-hud-dot {
+            width: 34px !important;
+            height: 34px !important;
+            font-size: 0.7rem !important;
+          }
+          .mucha-hud-dot.is-current {
+            width: 38px !important;
+            height: 38px !important;
+            font-size: 0.76rem !important;
+          }
+          .mucha-hud-caption {
+            display: none !important;
           }
         }
       `}</style>

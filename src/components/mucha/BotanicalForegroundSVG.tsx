@@ -521,7 +521,7 @@ export function BotanicalForegroundSVG({
       viewBox="0 0 1440 900"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className={className}
+      className={`mucha-botanical-fg${className ? ` ${className}` : ''}`}
       style={{
         position: 'absolute',
         inset: 0,
@@ -532,6 +532,15 @@ export function BotanicalForegroundSVG({
       }}
     >
       <defs>
+        <style>{`
+          @media (max-width: 820px) {
+            .mucha-botanical-fg {
+              opacity: 0.36;
+              transform: scale(0.84);
+              transform-origin: center bottom;
+            }
+          }
+        `}</style>
         <linearGradient id={`${uid}-leaf`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor={secondaryColor} stopOpacity="0.96" />
           <stop offset="65%" stopColor={secondaryColor} stopOpacity="0.76" />

@@ -1,5 +1,7 @@
 import type { CSSProperties, JSX } from 'react';
-import { MUCHA_CHAMBERS, PROFILE } from '../../data/profile';
+import { flushSync } from 'react-dom';
+import { MUCHA_CHAMBERS, type MuchaChamberMeta } from '../../data/profile';
+import { getLocalizedContent } from '../../data/i18n';
 import { useSpatialStore } from '../../store/spatialStore';
 import { MuchaArchFrame } from '../mucha/MuchaArchFrame';
 import { ByzantineHaloSVG } from '../mucha/ByzantineHaloSVG';
@@ -11,9 +13,226 @@ export interface ChamberViewProps {
   exploded: boolean;
 }
 
+export interface MuchaLithographPictureProps {
+  chamber: MuchaChamberMeta;
+  alt: string;
+  sizes: string;
+  priority: 'high' | 'low';
+  style?: CSSProperties;
+}
+
+export function MuchaLithographPicture({
+  chamber,
+  alt,
+  sizes,
+  priority,
+  style,
+}: MuchaLithographPictureProps): JSX.Element {
+  return (
+    <picture style={{ display: 'block', width: '100%', height: '100%' }}>
+      <source
+        type="image/webp"
+        srcSet={`${chamber.artWebpSmallPath} 432w, ${chamber.artWebpPath} 864w`}
+        sizes={sizes}
+      />
+      <img
+        src={chamber.artPath}
+        alt={alt}
+        width={864}
+        height={1152}
+        loading={priority === 'high' ? 'eager' : 'lazy'}
+        fetchPriority={priority}
+        decoding={priority === 'high' ? 'sync' : 'async'}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+          ...style,
+        }}
+      />
+    </picture>
+  );
+}
+
+const CHAMBER_RESPONSIVE_CSS = `
+@media (max-width: 860px) {
+  .mucha-projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .mucha-chamber-p4 {
+    padding: 2px 4px 14px !important;
+    align-items: stretch !important;
+  }
+  .mucha-chamber-p4-inner {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    align-items: stretch !important;
+  }
+  .mucha-chamber-p5 {
+    padding-bottom: 0 !important;
+  }
+  .mucha-chamber-sill-pill {
+    font-size: 0.52rem !important;
+    padding: 2px 10px !important;
+    margin-bottom: 0 !important;
+    position: relative;
+    bottom: -4px;
+    letter-spacing: 0.08em !important;
+  }
+  .mucha-origin-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    text-align: center !important;
+  }
+  .mucha-origin-portrait {
+    width: clamp(128px, 34vw, 172px) !important;
+    max-height: 25dvh !important;
+  }
+  .mucha-origin-card {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    padding: 14px 14px !important;
+  }
+  .mucha-origin-status {
+    justify-content: center !important;
+  }
+  .mucha-origin-ctas {
+    justify-content: center !important;
+  }
+  .mucha-origin-ctas .mucha-seal-btn {
+    min-height: 44px;
+  }
+  .mucha-about-top {
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+    grid-template-areas:
+      "cameo bio"
+      "pillars pillars" !important;
+    gap: 8px !important;
+  }
+  .mucha-about-cameo {
+    grid-area: cameo;
+    width: 72px !important;
+    justify-self: center;
+    align-self: start;
+    aspect-ratio: 3 / 4;
+  }
+  .mucha-about-bio {
+    grid-area: bio;
+  }
+  .mucha-about-pillars {
+    grid-area: pillars;
+  }
+  .mucha-about-timeline {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .mucha-skills-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .mucha-skills-tab {
+    min-height: 48px !important;
+    padding: 10px 8px !important;
+    border-radius: 18px !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 8px !important;
+  }
+  .mucha-skills-tab-meta {
+    align-items: flex-start !important;
+  }
+  .mucha-skills-tab-french {
+    display: none !important;
+  }
+  .mucha-skills-panel {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .mucha-skills-panel-body {
+    display: contents !important;
+  }
+  .mucha-skills-panel-top {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+  .mucha-skills-cameo {
+    width: 56px !important;
+    height: 74px !important;
+    flex-shrink: 0 !important;
+  }
+  .mucha-skills-bars {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .mucha-project-diagram {
+    max-height: 118px !important;
+  }
+  .mucha-project-cta {
+    min-height: 44px;
+  }
+  .mucha-contact-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .mucha-contact-portrait {
+    width: clamp(118px, 32vw, 160px) !important;
+    max-height: 22dvh !important;
+  }
+  .mucha-contact-email-btn {
+    min-height: 44px;
+    max-width: 100% !important;
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+  .mucha-contact-actions .mucha-seal-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 540px) {
+  .mucha-projects-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-height: 720px) and (max-width: 520px) {
+  .mucha-origin-grid {
+    gap: 8px !important;
+    padding: 2px 2px 4px !important;
+  }
+  .mucha-origin-portrait {
+    width: 112px !important;
+    max-height: 19dvh !important;
+    padding: 4px !important;
+    margin-bottom: 4px !important;
+  }
+  .mucha-origin-card {
+    padding: 10px 14px !important;
+    gap: 5px !important;
+  }
+  .mucha-origin-ctas {
+    gap: 8px !important;
+    margin-top: 2px !important;
+  }
+  .mucha-origin-ctas .mucha-seal-btn {
+    padding: 8px 14px !important;
+    font-size: 0.68rem !important;
+    min-height: 40px !important;
+  }
+}
+`;
+
 function getChamberVars(index: number): CSSProperties {
-  const chamber = MUCHA_CHAMBERS[index];
-  const { palette } = chamber;
+  const { palette } = MUCHA_CHAMBERS[index];
   return {
     ['--mucha-parchment' as string]: palette.parchment,
     ['--mucha-parchment-deep' as string]: palette.parchmentDeep,
@@ -51,7 +270,11 @@ function navigateToStation(index: number): void {
           ) => { finished: Promise<void> };
         }
       ).startViewTransition({
-        update: () => goToStation(index),
+        update: () => {
+          flushSync(() => {
+            goToStation(index);
+          });
+        },
         types: [direction],
       });
       transition.finished.then(focusHeading).catch(() => {});
@@ -72,9 +295,15 @@ export function OriginChamber({
 }: ChamberViewProps): JSX.Element {
   const chamber = MUCHA_CHAMBERS[0];
   const { palette } = chamber;
+  const locale = useSpatialStore((s) => s.locale);
   const ambientPaused = useSpatialStore((s) => s.ambientPaused);
   const pulseCount = useSpatialStore((s) => s.pulseCount);
+  const t = getLocalizedContent(locale);
+  const ch = t.chambers[0];
+  const isCjk = locale !== 'en';
+  const displayWordSpacing = isCjk ? '0.06em' : '0.18em';
   const depthAttenuation = Math.max(0.35, 1 - distanceFactor * 0.25);
+  const showBackdropArt = isActive || distanceFactor <= 1.2 || exploded;
 
   return (
     <section
@@ -90,11 +319,13 @@ export function OriginChamber({
         opacity: exploded ? 1 : depthAttenuation,
       }}
     >
+      <style>{CHAMBER_RESPONSIVE_CSS}</style>
+
       {/* Plane 1: Background Sunburst Vellum */}
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -320mm · VELLUM SUNBURST"
+        data-plane-label={t.planes.sunburst}
         style={{
           ['--plane-z' as string]: '-320px',
           ['--plane-parallax' as string]: '-0.55',
@@ -110,15 +341,12 @@ export function OriginChamber({
             width: 'min(1260px, 96vw)',
             height: 'min(760px, 90vh)',
             borderRadius: '240px 240px 24px 24px',
-            background: `
-              radial-gradient(ellipse 68% 60% at 50% 42%, rgba(255, 250, 238, 0.94) 0%, ${palette.parchment} 44%, ${palette.parchmentDeep} 100%)
-            `,
+            background: `radial-gradient(ellipse 68% 60% at 50% 42%, rgba(255, 250, 238, 0.94) 0%, ${palette.parchment} 44%, ${palette.parchmentDeep} 100%)`,
             boxShadow: `inset 0 0 90px rgba(92, 64, 51, 0.14), 0 18px 60px rgba(44, 30, 24, 0.10)`,
             border: `1.5px solid ${palette.gold}66`,
             overflow: 'hidden',
           }}
         >
-          {/* Gouache sunburst rays */}
           <div
             style={{
               position: 'absolute',
@@ -157,7 +385,7 @@ export function OriginChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -180mm · BYZANTINE HALO"
+        data-plane-label={t.planes.halo}
         style={{
           ['--plane-z' as string]: '-180px',
           ['--plane-parallax' as string]: '-0.32',
@@ -179,7 +407,7 @@ export function OriginChamber({
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
             size="clamp(340px, 44vw, 560px)"
-            paused={ambientPaused}
+            paused={ambientPaused || (!isActive && distanceFactor > 1.1)}
             pulseCount={pulseCount}
             glyphs={['☉', '☽', '✧', '❋', '✦', '◇', '☉', '✧', '❋', '✦', '◇', '☽']}
           />
@@ -190,7 +418,7 @@ export function OriginChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -60mm · LITHOGRAPH PLATE"
+        data-plane-label={t.planes.lithograph}
         style={{
           ['--plane-z' as string]: '-60px',
           ['--plane-parallax' as string]: '-0.14',
@@ -216,26 +444,22 @@ export function OriginChamber({
             transition: 'opacity 0.45s ease',
           }}
         >
-          <img
-            src={chamber.artPath}
-            alt=""
-            loading="eager"
-            decoding="async"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: '50% 22%',
-              display: 'block',
-            }}
-          />
+          {showBackdropArt && (
+            <MuchaLithographPicture
+              chamber={chamber}
+              alt=""
+              sizes="(max-width: 820px) 240px, 390px"
+              priority="low"
+              style={{ objectPosition: '50% 22%' }}
+            />
+          )}
         </div>
       </div>
 
       {/* Plane 4: Interactive Arch & Content Plane */}
       <div
-        className="mucha-plane"
-        data-plane-label="Z 0mm · PROSCENIUM & CONTENT"
+        className="mucha-plane mucha-chamber-p4"
+        data-plane-label={t.planes.proscenium}
         style={{
           ['--plane-z' as string]: '0px',
           ['--plane-parallax' as string]: '0',
@@ -248,6 +472,7 @@ export function OriginChamber({
         }}
       >
         <div
+          className="mucha-chamber-p4-inner"
           style={{
             width: 'min(980px, 100%)',
             maxHeight: '100%',
@@ -259,8 +484,8 @@ export function OriginChamber({
           <MuchaArchFrame
             roman={chamber.roman}
             title={chamber.frenchTitle}
-            subtitle={chamber.allegorySubtitle}
-            bannerText={`${chamber.roman} · ${chamber.frenchTitle} · ${chamber.chineseTitle}`}
+            subtitle={ch.allegorySubtitle}
+            bannerText={`${chamber.roman} · ${chamber.frenchTitle} · ${ch.localizedTitle}`}
             accentColor={palette.primary}
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
@@ -268,6 +493,7 @@ export function OriginChamber({
             variant="horseshoe"
           >
             <div
+              className="mucha-origin-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'minmax(190px, 0.78fr) minmax(260px, 1.22fr)',
@@ -278,8 +504,9 @@ export function OriginChamber({
                 boxSizing: 'border-box',
               }}
             >
-              {/* Vivid Arched Dawn Muse Lithograph Portrait */}
+              {/* Vivid Arched Dawn Muse Lithograph Portrait — LCP Element */}
               <div
+                className="mucha-origin-portrait"
                 style={{
                   position: 'relative',
                   justifySelf: 'center',
@@ -302,19 +529,12 @@ export function OriginChamber({
                     background: palette.parchment,
                   }}
                 >
-                  <img
-                    src={chamber.artPath}
-                    alt="Alphonse Mucha style allegory of Spatial Intelligence and Dawn holding a gilded armillary sphere"
-                    loading="eager"
-                    decoding="async"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: '50% 18%',
-                      display: 'block',
-                      opacity: 1,
-                    }}
+                  <MuchaLithographPicture
+                    chamber={chamber}
+                    alt={ch.artAlt}
+                    sizes="(max-width: 820px) 180px, 280px"
+                    priority="high"
+                    style={{ objectPosition: '50% 18%', opacity: 1 }}
                   />
                 </div>
                 <span
@@ -328,22 +548,22 @@ export function OriginChamber({
                     color: palette.ink,
                     padding: '2px 13px',
                     borderRadius: '999px',
-                    fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                    fontFamily: 'var(--mucha-font-display)',
                     fontSize: '0.62rem',
                     fontWeight: 700,
-                    letterSpacing: '0.12em',
-                    wordSpacing: '0.16em',
+                    letterSpacing: isCjk ? '0.06em' : '0.12em',
+                    wordSpacing: isCjk ? '0.06em' : '0.16em',
                     whiteSpace: 'nowrap',
                     boxShadow: '0 4px 12px rgba(44, 30, 24, 0.16)',
                   }}
                 >
-                  {chamber.allegorySubtitle.split(' · ')[0]}
+                  {ch.cameoCaption}
                 </span>
               </div>
 
               {/* Right editorial masthead plaque */}
               <div
-                className="mucha-card"
+                className="mucha-card mucha-origin-card"
                 style={{
                   background: 'linear-gradient(165deg, rgba(250, 243, 227, 0.96), rgba(236, 222, 194, 0.91))',
                   border: `1.5px solid ${palette.gold}`,
@@ -359,6 +579,7 @@ export function OriginChamber({
                 }}
               >
                 <div
+                  className="mucha-origin-status"
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
@@ -377,10 +598,10 @@ export function OriginChamber({
                       border: `1px solid ${palette.tertiary}`,
                       background: `${palette.tertiary}22`,
                       color: palette.ink,
-                      fontFamily: "'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-serif)',
                       fontSize: '0.78rem',
                       fontWeight: 700,
-                      letterSpacing: '0.1em',
+                      letterSpacing: isCjk ? '0.06em' : '0.1em',
                       textTransform: 'uppercase',
                     }}
                   >
@@ -394,7 +615,7 @@ export function OriginChamber({
                         flexShrink: 0,
                       }}
                     />
-                    {PROFILE.identity.status}
+                    {t.profile.identity.status}
                   </span>
                 </div>
 
@@ -402,15 +623,15 @@ export function OriginChamber({
                   <p
                     style={{
                       margin: '0 0 3px',
-                      fontFamily: "'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-serif)',
                       fontSize: '0.9rem',
                       fontWeight: 600,
-                      letterSpacing: '0.22em',
+                      letterSpacing: isCjk ? '0.1em' : '0.22em',
                       color: palette.inkSoft,
                       textTransform: 'uppercase',
                     }}
                   >
-                    {PROFILE.identity.fullName} · {PROFILE.identity.location}
+                    {t.profile.identity.fullName} · {t.profile.identity.location}
                   </p>
                   <h1
                     id="chamber-heading-0"
@@ -428,20 +649,20 @@ export function OriginChamber({
                       outline: 'none',
                     }}
                   >
-                    {PROFILE.identity.name}
+                    {t.profile.identity.name}
                   </h1>
                   <p
                     style={{
                       margin: '6px 0 0',
-                      fontFamily: "'Cormorant Garamond', Georgia, serif",
-                      fontSize: 'clamp(1.06rem, 1.55vw, 1.28rem)',
+                      fontFamily: 'var(--mucha-font-serif)',
+                      fontSize: 'clamp(1.04rem, 1.5vw, 1.24rem)',
                       fontWeight: 700,
-                      fontStyle: 'italic',
+                      fontStyle: isCjk ? 'normal' : 'italic',
                       color: palette.inkSoft,
                       letterSpacing: '0.04em',
                     }}
                   >
-                    {PROFILE.identity.role}
+                    {t.profile.identity.role}
                   </p>
                 </div>
 
@@ -456,17 +677,18 @@ export function OriginChamber({
                 <p
                   style={{
                     margin: 0,
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
-                    fontSize: 'clamp(0.98rem, 1.25vw, 1.12rem)',
+                    fontFamily: 'var(--mucha-font-serif)',
+                    fontSize: 'clamp(0.96rem, 1.22vw, 1.1rem)',
                     lineHeight: 1.48,
                     fontWeight: 600,
                     color: palette.ink,
                   }}
                 >
-                  {PROFILE.identity.tagline}
+                  {t.profile.identity.tagline}
                 </p>
 
                 <div
+                  className="mucha-origin-ctas"
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
@@ -485,18 +707,18 @@ export function OriginChamber({
                       border: `1.5px solid ${palette.ink}`,
                       background: `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
                       color: palette.ink,
-                      fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-display)',
                       fontSize: '0.74rem',
                       fontWeight: 700,
-                      letterSpacing: '0.12em',
-                      wordSpacing: '0.16em',
+                      letterSpacing: isCjk ? '0.08em' : '0.12em',
+                      wordSpacing: displayWordSpacing,
                       boxShadow: `0 6px 18px rgba(44, 30, 24, 0.16), inset 0 1px 0 rgba(255,255,255,0.6)`,
                       translate: '0px',
                       rotate: '0deg',
                       scale: '1',
                     }}
                   >
-                    ENTER ATELIER
+                    {t.origin.enterCta}
                   </button>
                   <button
                     type="button"
@@ -509,18 +731,18 @@ export function OriginChamber({
                       border: `1.5px solid ${palette.gold}`,
                       background: 'rgba(250, 243, 227, 0.92)',
                       color: palette.ink,
-                      fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-display)',
                       fontSize: '0.74rem',
                       fontWeight: 700,
-                      letterSpacing: '0.12em',
-                      wordSpacing: '0.16em',
+                      letterSpacing: isCjk ? '0.08em' : '0.12em',
+                      wordSpacing: displayWordSpacing,
                       boxShadow: `0 4px 12px rgba(44, 30, 24, 0.08)`,
                       translate: '0px',
                       rotate: '0deg',
                       scale: '1',
                     }}
                   >
-                    EXHIBITION
+                    {t.origin.exhibitionCta}
                   </button>
                 </div>
               </div>
@@ -531,9 +753,9 @@ export function OriginChamber({
 
       {/* Plane 5: Ribbon Cartouche & Gold Filigree */}
       <div
-        className="mucha-plane mucha-plane--decorative"
+        className="mucha-plane mucha-plane--decorative mucha-chamber-p5"
         aria-hidden="true"
-        data-plane-label="Z +90mm · GILDED CARTOUCHE"
+        data-plane-label={t.planes.cartouche}
         style={{
           ['--plane-z' as string]: '90px',
           ['--plane-parallax' as string]: '0.22',
@@ -545,6 +767,7 @@ export function OriginChamber({
         }}
       >
         <div
+          className="mucha-chamber-sill-pill"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -554,18 +777,16 @@ export function OriginChamber({
             border: `1px solid ${palette.gold}`,
             background: 'rgba(250, 243, 227, 0.94)',
             boxShadow: '0 4px 14px rgba(44, 30, 24, 0.14)',
-            fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+            fontFamily: 'var(--mucha-font-display)',
             fontSize: '0.6rem',
             fontWeight: 700,
-            letterSpacing: '0.14em',
-            wordSpacing: '0.18em',
+            letterSpacing: isCjk ? '0.08em' : '0.14em',
+            wordSpacing: displayWordSpacing,
             color: palette.inkSoft,
           }}
         >
           <span>✦</span>
-          <span>
-            PLATE {chamber.roman} · {chamber.englishTitle} · 1898
-          </span>
+          <span>{ch.sillText}</span>
           <span>✦</span>
         </div>
       </div>
@@ -574,7 +795,7 @@ export function OriginChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z +170mm · BOTANICAL FRAME"
+        data-plane-label={t.planes.botanical}
         style={{
           ['--plane-z' as string]: '170px',
           ['--plane-parallax' as string]: '0.42',

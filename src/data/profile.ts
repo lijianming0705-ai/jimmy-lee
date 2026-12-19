@@ -98,6 +98,8 @@ export interface MuchaChamberMeta {
   chineseTitle: string;
   allegorySubtitle: string;
   artPath: string;
+  artWebpPath: string;
+  artWebpSmallPath: string;
   worldPosition: [number, number, number];
   worldRotateY: number;
   palette: MuchaChamberPalette;
@@ -117,6 +119,8 @@ export const MUCHA_CHAMBERS: MuchaChamberMeta[] = [
     chineseTitle: '序章 · 晨曦',
     allegorySubtitle: 'Éveil du Matin · Spatial Intelligence',
     artPath: `${import.meta.env.BASE_URL}art/mucha-origin.png`,
+    artWebpPath: `${import.meta.env.BASE_URL}art/mucha-origin.webp`,
+    artWebpSmallPath: `${import.meta.env.BASE_URL}art/mucha-origin-sm.webp`,
     worldPosition: [0, 0, 0],
     worldRotateY: 0,
     palette: {
@@ -141,6 +145,8 @@ export const MUCHA_CHAMBERS: MuchaChamberMeta[] = [
     chineseTitle: '生平 · 昼光',
     allegorySubtitle: 'Éclat du Jour · Architectural Chronicle',
     artPath: `${import.meta.env.BASE_URL}art/mucha-about.png`,
+    artWebpPath: `${import.meta.env.BASE_URL}art/mucha-about.webp`,
+    artWebpSmallPath: `${import.meta.env.BASE_URL}art/mucha-about-sm.webp`,
     worldPosition: [260, -50, -1650],
     worldRotateY: -7,
     palette: {
@@ -165,6 +171,8 @@ export const MUCHA_CHAMBERS: MuchaChamberMeta[] = [
     chineseTitle: '四艺 · 造物',
     allegorySubtitle: 'Les Arts · Craft of Computation',
     artPath: `${import.meta.env.BASE_URL}art/mucha-skills.png`,
+    artWebpPath: `${import.meta.env.BASE_URL}art/mucha-skills.webp`,
+    artWebpSmallPath: `${import.meta.env.BASE_URL}art/mucha-skills-sm.webp`,
     worldPosition: [-260, 50, -3300],
     worldRotateY: 7,
     palette: {
@@ -189,6 +197,8 @@ export const MUCHA_CHAMBERS: MuchaChamberMeta[] = [
     chineseTitle: '博览 · 暮梦',
     allegorySubtitle: 'Rêverie du Soir · Selected Works',
     artPath: `${import.meta.env.BASE_URL}art/mucha-projects.png`,
+    artWebpPath: `${import.meta.env.BASE_URL}art/mucha-projects.webp`,
+    artWebpSmallPath: `${import.meta.env.BASE_URL}art/mucha-projects-sm.webp`,
     worldPosition: [240, -40, -4950],
     worldRotateY: -6,
     palette: {
@@ -213,6 +223,8 @@ export const MUCHA_CHAMBERS: MuchaChamberMeta[] = [
     chineseTitle: '星盘 · 通信',
     allegorySubtitle: 'Repos de la Nuit · Celestial Dispatch',
     artPath: `${import.meta.env.BASE_URL}art/mucha-contact.png`,
+    artWebpPath: `${import.meta.env.BASE_URL}art/mucha-contact.webp`,
+    artWebpSmallPath: `${import.meta.env.BASE_URL}art/mucha-contact-sm.webp`,
     worldPosition: [0, 0, -6600],
     worldRotateY: 0,
     palette: {

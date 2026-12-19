@@ -1,18 +1,47 @@
 import { useEffect, useRef, type JSX } from 'react';
-import { MUCHA_CHAMBERS, PROFILE } from '../../data/profile';
+import { MUCHA_CHAMBERS } from '../../data/profile';
+import { getLocalizedContent } from '../../data/i18n';
 import { useSpatialStore } from '../../store/spatialStore';
 import { ProjectDiagramSVG } from '../mucha/ProjectDiagramSVG';
 
+const FOLIO_MOBILE_CSS = `
+@media (max-width: 600px) {
+  .mucha-folio-inner {
+    padding: 16px 14px !important;
+    gap: 12px !important;
+  }
+  .mucha-folio-close {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .mucha-folio-hero {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}
+@media (max-width: 520px) {
+  .mucha-folio-gh {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+  }
+}
+`;
+
 export function ProjectFolioDialog(): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const locale = useSpatialStore((s) => s.locale);
   const selectedProjectId = useSpatialStore((s) => s.selectedProjectId);
   const selectProject = useSpatialStore((s) => s.selectProject);
+  const t = getLocalizedContent(locale);
+  const isCjk = locale !== 'en';
+  const displayWordSpacing = isCjk ? '0.06em' : '0.18em';
 
   const project =
-    PROFILE.projects.find((item) => item.id === selectedProjectId) ?? null;
+    t.profile.projects.find((item) => item.id === selectedProjectId) ?? null;
   const palette = MUCHA_CHAMBERS[3].palette;
 
-  // Sync native <dialog> modal open/close state with Zustand store
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -26,7 +55,6 @@ export function ProjectFolioDialog(): JSX.Element {
     }
   }, [project]);
 
-  // Listen to native close event & provide Safari fallback for closedby="any"
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -40,7 +68,6 @@ export function ProjectFolioDialog(): JSX.Element {
 
     dialog.addEventListener('close', handleClose);
 
-    // Safari fallback for closedby="any" outside-click light dismissal
     const supportsClosedBy =
       typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
@@ -90,8 +117,10 @@ export function ProjectFolioDialog(): JSX.Element {
       className="mucha-folio-dialog"
       aria-labelledby="folio-dialog-title"
     >
+      <style>{FOLIO_MOBILE_CSS}</style>
       {project && (
         <div
+          className="mucha-folio-inner"
           style={{
             viewTransitionName: 'active-project-folio',
             position: 'relative',
@@ -128,10 +157,10 @@ export function ProjectFolioDialog(): JSX.Element {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
                 <span
                   style={{
-                    fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                    fontFamily: 'var(--mucha-font-display)',
                     fontSize: '0.72rem',
                     fontWeight: 700,
-                    letterSpacing: '0.16em',
+                    letterSpacing: isCjk ? '0.08em' : '0.16em',
                     background: palette.primary,
                     color: palette.parchment,
                     padding: '2px 11px',
@@ -139,15 +168,15 @@ export function ProjectFolioDialog(): JSX.Element {
                     border: `1px solid ${palette.ink}`,
                   }}
                 >
-                  PLATE {project.index}
+                  {t.folio.platePrefix} {project.index}
                 </span>
                 <span
                   className="mucha-ribbon-pill"
                   style={{
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
+                    fontFamily: 'var(--mucha-font-serif)',
                     fontSize: '0.82rem',
                     fontWeight: 700,
-                    letterSpacing: '0.14em',
+                    letterSpacing: isCjk ? '0.08em' : '0.14em',
                     color: palette.secondary,
                     textTransform: 'uppercase',
                   }}
@@ -172,18 +201,19 @@ export function ProjectFolioDialog(): JSX.Element {
 
             <button
               type="button"
-              aria-label="Close project folio"
+              aria-label={t.folio.closeAria}
               onClick={() => dialogRef.current?.close()}
-              className="mucha-seal-btn mucha-interactive"
+              className="mucha-seal-btn mucha-interactive mucha-folio-close"
               style={{
                 cursor: 'pointer',
                 width: '40px',
                 height: '40px',
+                padding: 0,
                 borderRadius: '50%',
                 border: `1.5px solid ${palette.ink}`,
                 background: `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
                 color: palette.ink,
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontFamily: 'var(--mucha-font-serif)',
                 fontSize: '1.2rem',
                 fontWeight: 700,
                 display: 'inline-flex',
@@ -201,6 +231,7 @@ export function ProjectFolioDialog(): JSX.Element {
 
           {/* Engraved Plate Diagram + Summary */}
           <div
+            className="mucha-folio-hero"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -234,7 +265,7 @@ export function ProjectFolioDialog(): JSX.Element {
               <p
                 style={{
                   margin: 0,
-                  fontFamily: "'Cormorant Garamond', Georgia, serif",
+                  fontFamily: 'var(--mucha-font-serif)',
                   fontSize: 'clamp(1.02rem, 1.35vw, 1.18rem)',
                   lineHeight: 1.5,
                   fontWeight: 600,
@@ -254,6 +285,7 @@ export function ProjectFolioDialog(): JSX.Element {
                       fontSize: '0.68rem',
                       fontWeight: 700,
                       letterSpacing: '0.08em',
+                      textTransform: 'none',
                       padding: '5px 12px',
                       borderRadius: '999px',
                       background: `linear-gradient(135deg, ${palette.goldBright}44, ${palette.gold}28)`,
@@ -281,13 +313,14 @@ export function ProjectFolioDialog(): JSX.Element {
             <h3
               style={{
                 margin: '0 0 8px',
-                fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                fontFamily: 'var(--mucha-font-display)',
                 fontSize: '0.82rem',
-                letterSpacing: '0.14em',
+                letterSpacing: isCjk ? '0.08em' : '0.14em',
+                wordSpacing: displayWordSpacing,
                 color: palette.inkSoft,
               }}
             >
-              ARCHITECTURAL NOTES
+              {t.folio.notesHeading}
             </h3>
             <ul
               style={{
@@ -306,9 +339,9 @@ export function ProjectFolioDialog(): JSX.Element {
                     display: 'flex',
                     alignItems: 'baseline',
                     gap: '9px',
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
+                    fontFamily: 'var(--mucha-font-serif)',
                     fontSize: '1rem',
-                    lineHeight: 1.42,
+                    lineHeight: 1.44,
                     fontWeight: 600,
                     color: palette.ink,
                   }}
@@ -340,7 +373,7 @@ export function ProjectFolioDialog(): JSX.Element {
                   key={tech}
                   className="mucha-ribbon-pill"
                   style={{
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
+                    fontFamily: 'var(--mucha-font-serif)',
                     fontSize: '0.82rem',
                     fontWeight: 700,
                     padding: '3px 11px',
@@ -359,7 +392,7 @@ export function ProjectFolioDialog(): JSX.Element {
               href={project.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mucha-seal-btn mucha-gold-foil mucha-interactive"
+              className="mucha-seal-btn mucha-gold-foil mucha-interactive mucha-folio-gh"
               style={{
                 textDecoration: 'none',
                 padding: '10px 22px',
@@ -367,11 +400,11 @@ export function ProjectFolioDialog(): JSX.Element {
                 border: `1.5px solid ${palette.ink}`,
                 background: `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
                 color: palette.ink,
-                fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                fontFamily: 'var(--mucha-font-display)',
                 fontSize: '0.7rem',
                 fontWeight: 700,
-                letterSpacing: '0.12em',
-                wordSpacing: '0.18em',
+                letterSpacing: isCjk ? '0.08em' : '0.12em',
+                wordSpacing: displayWordSpacing,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -380,7 +413,7 @@ export function ProjectFolioDialog(): JSX.Element {
                 scale: '1',
               }}
             >
-              <span>VIEW SOURCE ON GITHUB</span>
+              <span>{t.folio.viewSourceCta}</span>
               <span aria-hidden="true">↗</span>
             </a>
           </div>

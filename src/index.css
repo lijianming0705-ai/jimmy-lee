@@ -1,6 +1,3 @@
-@import './styles/mucha-tokens.css';
-@import './styles/transitions.css';
-
 *,
 *::before,
 *::after {
@@ -26,7 +23,8 @@ body,
   background-color: #f5ecd9;
   color: var(--mucha-ink);
   font-family: var(--mucha-font-serif);
-  touch-action: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 /* Warm rag-paper fiber grain layered purely via inline SVG data URI */
@@ -53,7 +51,25 @@ h3,
   font-weight: 700;
   letter-spacing: 0.055em;
   word-spacing: 0.16em;
+  text-wrap: balance;
   color: var(--mucha-ink);
+}
+
+/* CJK Typographic Harmony */
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+:lang(zh-CN),
+:lang(ja) {
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+:is(:lang(zh-CN), :lang(ja), :lang(ko)) :is(h1, h2, h3, .mucha-display, .mucha-display-spaced, .mucha-seal-btn, .mucha-ribbon-pill) {
+  word-spacing: 0.06em;
+  letter-spacing: 0.06em;
 }
 
 p {

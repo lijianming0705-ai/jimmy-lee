@@ -6,6 +6,8 @@ export interface GoldDustCanvasProps {
   accentColor?: string;
 }
 
+type RgbTuple = [number, number, number];
+
 interface DustMote {
   x: number;
   y: number;
@@ -21,7 +23,9 @@ interface DustMote {
   colorSlot: 0 | 1 | 2;
 }
 
-function hexToRgb(hex: string, fallback: [number, number, number]): [number, number, number] {
+const VELLUM_RGB: RgbTuple = [245, 229, 192];
+
+function hexToRgb(hex: string, fallback: RgbTuple): RgbTuple {
   const cleaned = hex.trim().replace('#', '');
   if (cleaned.length === 3) {
     const r = parseInt(cleaned[0] + cleaned[0], 16);
@@ -52,8 +56,18 @@ function createMotes(count: number, width: number, height: number): DustMote[] {
       y: Math.random() * height,
       vx: (Math.random() - 0.45) * (kind === 'leaf' ? 0.18 : 0.12),
       vy: -(0.06 + Math.random() * (kind === 'mote' ? 0.16 : 0.11)),
-      radius: kind === 'leaf' ? 1.8 + Math.random() * 2.4 : kind === 'glint' ? 1.6 + Math.random() * 2.2 : 0.7 + Math.random() * 1.4,
-      opacity: kind === 'leaf' ? 0.24 + Math.random() * 0.28 : kind === 'glint' ? 0.2 + Math.random() * 0.3 : 0.14 + Math.random() * 0.22,
+      radius:
+        kind === 'leaf'
+          ? 1.8 + Math.random() * 2.4
+          : kind === 'glint'
+            ? 1.6 + Math.random() * 2.2
+            : 0.7 + Math.random() * 1.4,
+      opacity:
+        kind === 'leaf'
+          ? 0.24 + Math.random() * 0.28
+          : kind === 'glint'
+            ? 0.2 + Math.random() * 0.3
+            : 0.14 + Math.random() * 0.22,
       phase: Math.random() * Math.PI * 2,
       speed: 0.008 + Math.random() * 0.016,
       angle: Math.random() * Math.PI * 2,
@@ -71,10 +85,18 @@ export function GoldDustCanvas({
   accentColor = '#E0A890',
 }: GoldDustCanvasProps): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const colorsRef = useRef({ gold: goldColor, accent: accentColor });
+  const rgbRef = useRef<[RgbTuple, RgbTuple, RgbTuple]>([
+    hexToRgb(goldColor, [200, 157, 84]),
+    VELLUM_RGB,
+    hexToRgb(accentColor, [224, 168, 144]),
+  ]);
 
   useEffect(() => {
-    colorsRef.current = { gold: goldColor, accent: accentColor };
+    rgbRef.current = [
+      hexToRgb(goldColor, [200, 157, 84]),
+      VELLUM_RGB,
+      hexToRgb(accentColor, [224, 168, 144]),
+    ];
   }, [goldColor, accentColor]);
 
   useEffect(() => {
@@ -85,39 +107,16 @@ export function GoldDustCanvas({
 
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = mediaQuery.matches;
+    let tabHidden = document.hidden;
     let rafId: number | null = null;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let motes: DustMote[] = createMotes(54, width, height);
+    let motes: DustMote[] = createMotes(width < 768 ? 22 : 42, width, height);
     let tick = 0;
-
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (motes.length === 0) {
-        motes = createMotes(54, width, height);
-      } else {
-        for (const m of motes) {
-          if (m.x > width) m.x = Math.random() * width;
-          if (m.y > height) m.y = Math.random() * height;
-        }
-      }
-      drawFrame(false);
-    };
 
     const drawFrame = (advance: boolean) => {
       ctx.clearRect(0, 0, width, height);
-      const goldRgb = hexToRgb(colorsRef.current.gold, [200, 157, 84]);
-      const accentRgb = hexToRgb(colorsRef.current.accent, [224, 168, 144]);
-      const vellumRgb: [number, number, number] = [245, 229, 192];
-      const palette = [goldRgb, vellumRgb, accentRgb];
+      const palette = rgbRef.current;
 
       if (advance) {
         tick += 1;
@@ -169,18 +168,41 @@ export function GoldDustCanvas({
           ctx.closePath();
           ctx.fill();
         } else {
-          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, m.radius * 2.1);
-          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.95).toFixed(3)})`);
-          grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, ${(alpha * 0.28).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-          ctx.fillStyle = grad;
+          // Layered flat arcs replace per-frame radial gradients to eliminate GC churn
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(alpha * 0.24).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(0, 0, m.radius * 2.1, 0, Math.PI * 2);
+          ctx.arc(0, 0, m.radius * 2.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(alpha * 0.85).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, m.radius * 0.85, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.restore();
       }
+    };
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const isMobile = width < 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      const targetCount = isMobile ? 22 : 42;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (motes.length !== targetCount) {
+        motes = createMotes(targetCount, width, height);
+      } else {
+        for (const m of motes) {
+          if (m.x > width) m.x = Math.random() * width;
+          if (m.y > height) m.y = Math.random() * height;
+        }
+      }
+      drawFrame(false);
     };
 
     const stopLoop = () => {
@@ -197,7 +219,7 @@ export function GoldDustCanvas({
 
     const syncAnimation = () => {
       stopLoop();
-      if (paused || reducedMotion) {
+      if (paused || reducedMotion || tabHidden) {
         drawFrame(false);
       } else {
         rafId = requestAnimationFrame(loop);
@@ -209,17 +231,24 @@ export function GoldDustCanvas({
       syncAnimation();
     };
 
+    const handleVisibilityChange = () => {
+      tabHidden = document.hidden;
+      syncAnimation();
+    };
+
     resize();
     syncAnimation();
     window.addEventListener('resize', resize);
     mediaQuery.addEventListener('change', handleMotionChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       stopLoop();
       window.removeEventListener('resize', resize);
       mediaQuery.removeEventListener('change', handleMotionChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [paused, goldColor, accentColor]);
+  }, [paused]);
 
   return (
     <canvas

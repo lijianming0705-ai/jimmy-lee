@@ -7,6 +7,13 @@ An Alphonse Mucha Art Nouveau (`Le Style Mucha`, 1897–1902) 2D-illustrated 3D 
 - **GitHub Pages**: `https://lijianming0705-ai.github.io/jimmy-lee/`
 - **Repository**: `https://github.com/lijianming0705-ai/jimmy-lee`
 
+## 4-Language Support (`zh` / `en` / `ko` / `ja`)
+
+Full localization covers all five chambers, project folio plates, HUD chrome, 3D depth plaques, `<html lang>`, meta tags, and semantic `.sr-only` summaries:
+
+- Switch live from the top-right Art Nouveau switcher (**中文 / English / 한국어 / 日本語**; compact **中 / EN / 한 / 日** on smaller screens).
+- Override initial language via URL query parameter: `?lang=zh`, `?lang=en`, `?lang=ko`, or `?lang=ja` (persisted in `localStorage` under `mucha-atelier-locale`, defaulting to browser language or `zh`).
+
 ## Spatial Architecture & 6-Plane Layer Theatre
 
 Five polyptych chambers are placed in CSS 3D space and navigated along a smooth Catmull-Rom camera spline:
@@ -19,26 +26,34 @@ Five polyptych chambers are placed in CSS 3D space and navigated along a smooth 
 
 Every chamber separates into **6 physical Z-depth planes** (vellum sunburst `-320px`, Byzantine halo `-180px`, allegorical lithograph `-60px`, interactive proscenium `0px`, gilded cartouche `+90px`, botanical foreground `+170px`) driven by zero-re-render pointer parallax. Toggle **`三维层析` / `剧场正视`** (or press **`L`**) to rotate the active chamber into an oblique museum diorama revealing all 6 depth plaques.
 
+## Performance & Mobile Optimization
+
+- **Responsive WebP Lithographs**: Dual-resolution `<picture>` plates (`864×1152` & `432×576` WebP with PNG fallback) with LCP `fetchPriority="high"` strictly on Chamber I's hero portrait and lazy decoding elsewhere.
+- **Demand-Driven `rAF` Camera Rig**: Animation loop automatically sleeps at 0% idle CPU once settled and pauses on `visibilitychange`, waking immediately on store updates, pointer movement, or resize. Offscreen chambers disable `will-change` and skip per-frame Gaussian blurs.
+- **Zero-GC Gold Dust Canvas**: Cached RGB colors, layered arc motes, DPR capping on mobile, and automatic visibility pausing.
+- **Mobile Portrait Browsing**: Centered straight-on 3D corridor scaling, safe-area inset HUD (`viewport-fit=cover`), inner scrollable `[data-chamber-scroll="true"]` chamber panels, and smart touch gestures (horizontal swipe switches chambers, vertical drag scrolls inner content with edge-overscroll handoff, or scrubs & snaps when no inner overflow).
+
 ## Modern Web Standards
 
-- **GPU-Accelerated 3D CSS Camera Rig**: Damped `requestAnimationFrame` Catmull-Rom spline flight with pointer-driven parallax via `--pointer-x` / `--pointer-y` custom properties.
 - **View Transitions API**: Directional `forward` / `backward` chamber navigation transitions and shared poster-to-folio morphs, with graceful fallback and post-transition keyboard focus routing.
 - **Native `<dialog>` Top Layer**: `ProjectFolioDialog` uses `showModal()`, `closedby="any"` (with Safari pointer outside-click fallback), `overscroll-behavior: contain`, and `@starting-style` transitions.
-- **Accessibility & Motion Safety**: Dedicated `Pause Motion` / `Resume Motion` control (WCAG 2.2.2), full `prefers-reduced-motion: reduce` support, `inert` on off-stage chambers, and semantic `.sr-only` content summary.
-- **Bundled Typography**: Local `@fontsource/cinzel-decorative` and `@fontsource/cormorant-garamond` (zero external font CDNs).
+- **Accessibility & Motion Safety**: Dedicated `Pause Motion` / `Resume Motion` control (WCAG 2.2.2), full `prefers-reduced-motion: reduce` support, `inert` on off-stage chambers, and localized `.sr-only` content summary.
+- **Bundled Typography**: Local `@fontsource/cinzel-decorative` and `@fontsource/cormorant-garamond` paired with graceful CJK serif stacks (zero external font CDNs).
 
-## Keyboard & Controls
+## Keyboard & Touch Controls
 
-- **Scroll / Touch Swipe**: Glide smoothly along the Z-corridor
-- **Keys `1`–`5` / Arrow Keys / PageUp & PageDown**: Jump or step between chambers
+- **Desktop Scroll / Keys `1`–`5` / Arrow Keys / PageUp & PageDown**: Navigate smoothly along the Z-corridor
+- **Mobile Horizontal Swipe**: Step to the next or previous chamber
+- **Mobile Vertical Drag**: Scroll inner chamber content naturally (overscroll at top/bottom advances chambers; scrubs & snaps on compact chambers)
 - **Key `L`**: Toggle **`三维层析`** (3D Exploded Layer View)
 - **Key `Esc`**: Close the open project folio dialog
 
 ## Customizing Content
 
-All personal details, experience entries, skill domains, projects, chamber metadata, and palettes live in a single typed file:
+All localized copy, experience entries, skill domains, projects, chamber metadata, and palettes live in:
 
-- [`src/data/profile.ts`](src/data/profile.ts)
+- [`src/data/profile.ts`](src/data/profile.ts) — Base structural metadata, palettes, and asset paths
+- [`src/data/i18n.ts`](src/data/i18n.ts) — Complete `zh` / `en` / `ko` / `ja` translation bundles
 
 ## Local Development
 

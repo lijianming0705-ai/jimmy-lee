@@ -4,6 +4,7 @@ import { ContactChamber } from '../chambers/ContactChamber';
 import { OriginChamber } from '../chambers/OriginChamber';
 import { ProjectsChamber } from '../chambers/ProjectsChamber';
 import { SkillsChamber } from '../chambers/SkillsChamber';
+import { getLocalizedContent } from '../../data/i18n';
 import { MUCHA_CHAMBERS } from '../../data/profile';
 import { STATION_COUNT, useSpatialStore } from '../../store/spatialStore';
 
@@ -31,7 +32,7 @@ function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): 
   );
 }
 
-function sampleCameraPath(stationPos: number): CameraSample {
+function sampleCameraPath(stationPos: number, isMobile: boolean): CameraSample {
   const maxIndex = STATION_COUNT - 1;
   const clamped = Math.max(0, Math.min(maxIndex, stationPos));
   const i = Math.min(maxIndex - 1, Math.floor(clamped));
@@ -42,11 +43,15 @@ function sampleCameraPath(stationPos: number): CameraSample {
   const p2 = MUCHA_CHAMBERS[Math.min(maxIndex, i + 1)];
   const p3 = MUCHA_CHAMBERS[Math.min(maxIndex, i + 2)];
 
+  const xScale = isMobile ? 0.22 : 1;
+  const yScale = isMobile ? 0.22 : 1;
+  const rotScale = isMobile ? 0.35 : 1;
+
   return {
-    x: catmullRom(p0.worldPosition[0], p1.worldPosition[0], p2.worldPosition[0], p3.worldPosition[0], u),
-    y: catmullRom(p0.worldPosition[1], p1.worldPosition[1], p2.worldPosition[1], p3.worldPosition[1], u),
+    x: catmullRom(p0.worldPosition[0], p1.worldPosition[0], p2.worldPosition[0], p3.worldPosition[0], u) * xScale,
+    y: catmullRom(p0.worldPosition[1], p1.worldPosition[1], p2.worldPosition[1], p3.worldPosition[1], u) * yScale,
     z: catmullRom(p0.worldPosition[2], p1.worldPosition[2], p2.worldPosition[2], p3.worldPosition[2], u),
-    rotY: catmullRom(p0.worldRotateY, p1.worldRotateY, p2.worldRotateY, p3.worldRotateY, u),
+    rotY: catmullRom(p0.worldRotateY, p1.worldRotateY, p2.worldRotateY, p3.worldRotateY, u) * rotScale,
   };
 }
 
@@ -85,8 +90,15 @@ export function SpatialTheatre3D() {
   const lastBucketRef = useRef<string>('');
   const cruiseHoldRef = useRef(0);
 
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 820px)').matches : false
+  );
+  const isMobileRef = useRef(isMobile);
+
+  const locale = useSpatialStore((state) => state.locale);
   const activeStation = useSpatialStore((state) => state.activeStation);
   const atelierExplodedView = useSpatialStore((state) => state.atelierExplodedView);
+  const t = getLocalizedContent(locale);
 
   // Quantized distance state passed down to chambers only when meaningfully shifted.
   const [chamberDistances, setChamberDistances] = useState<number[]>(() =>
@@ -121,7 +133,7 @@ export function SpatialTheatre3D() {
       const a = MUCHA_CHAMBERS[i];
       const b = MUCHA_CHAMBERS[i + 1];
       for (const fraction of [0.34, 0.67]) {
-        const sample = sampleCameraPath(i + fraction);
+        const sample = sampleCameraPath(i + fraction, isMobile);
         items.push({
           key: `corridor-${i}-${fraction}`,
           x: sample.x,
@@ -134,11 +146,23 @@ export function SpatialTheatre3D() {
       }
     }
     return items;
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileQuery = window.matchMedia('(max-width: 820px)');
     let prefersReducedMotion = reducedMotionQuery.matches;
+    isMobileRef.current = mobileQuery.matches;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let isDisposed = false;
+
+    const wakeLoop = () => {
+      if (isDisposed || document.hidden || rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(applyFrame);
+    };
 
     const handleMotionChange = (event: MediaQueryListEvent) => {
       prefersReducedMotion = event.matches;
@@ -146,36 +170,58 @@ export function SpatialTheatre3D() {
         pointerTargetRef.current = { x: 0, y: 0 };
         pointerSmoothRef.current = { x: 0, y: 0 };
       }
+      wakeLoop();
     };
-    reducedMotionQuery.addEventListener('change', handleMotionChange);
+
+    const handleMobileChange = (event: MediaQueryListEvent) => {
+      isMobileRef.current = event.matches;
+      setIsMobile(event.matches);
+      wakeLoop();
+    };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (prefersReducedMotion) return;
+      if (prefersReducedMotion || event.pointerType === 'touch') return;
       const nx = clamp((event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1, -1, 1);
       const ny = clamp((event.clientY / Math.max(window.innerHeight, 1)) * 2 - 1, -1, 1);
       pointerTargetRef.current.x = nx;
       pointerTargetRef.current.y = ny;
+      wakeLoop();
     };
 
     const handlePointerLeave = () => {
       pointerTargetRef.current.x = 0;
       pointerTargetRef.current.y = 0;
+      wakeLoop();
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    document.addEventListener('pointerleave', handlePointerLeave);
+    const handleResize = () => {
+      wakeLoop();
+    };
 
-    let rafId = 0;
-    let lastTime = performance.now();
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        wakeLoop();
+      }
+    };
 
     const applyFrame = (now: number) => {
+      rafId = 0;
+      if (isDisposed || document.hidden) return;
+
       const dt = Math.min((now - lastTime) / 1000, 0.064);
       lastTime = now;
 
       const store = useSpatialStore.getState();
+      const isCruising =
+        store.autoCruise && !store.ambientPaused && !store.selectedProjectId && !prefersReducedMotion;
 
       // Auto-cruise gently advances along the proscenium gallery when enabled and unpaused.
-      if (store.autoCruise && !store.ambientPaused && !store.selectedProjectId && !prefersReducedMotion) {
+      if (isCruising) {
         const cruiseSpeed = 0.042;
         let next = store.targetProgress + cruiseSpeed * dt;
         if (next >= 1) {
@@ -198,13 +244,14 @@ export function SpatialTheatre3D() {
 
       const targetProgress = useSpatialStore.getState().targetProgress;
       const isExploded = useSpatialStore.getState().atelierExplodedView;
+      const targetExplode = isExploded ? 1 : 0;
 
       // Damped interpolation (~0.085 at 60fps); instant snap when reduced motion is requested.
       if (prefersReducedMotion) {
         currentProgressRef.current = targetProgress;
         pointerSmoothRef.current.x = 0;
         pointerSmoothRef.current.y = 0;
-        explodeBlendRef.current = isExploded ? 1 : 0;
+        explodeBlendRef.current = targetExplode;
       } else {
         const camDamp = 1 - Math.pow(1 - 0.085, dt * 60);
         const pointerDamp = 1 - Math.pow(1 - 0.09, dt * 60);
@@ -217,7 +264,17 @@ export function SpatialTheatre3D() {
 
         pointerSmoothRef.current.x += (pointerTargetRef.current.x - pointerSmoothRef.current.x) * pointerDamp;
         pointerSmoothRef.current.y += (pointerTargetRef.current.y - pointerSmoothRef.current.y) * pointerDamp;
-        explodeBlendRef.current += ((isExploded ? 1 : 0) - explodeBlendRef.current) * explodeDamp;
+        if (Math.abs(pointerTargetRef.current.x - pointerSmoothRef.current.x) < 0.0005) {
+          pointerSmoothRef.current.x = pointerTargetRef.current.x;
+        }
+        if (Math.abs(pointerTargetRef.current.y - pointerSmoothRef.current.y) < 0.0005) {
+          pointerSmoothRef.current.y = pointerTargetRef.current.y;
+        }
+
+        explodeBlendRef.current += (targetExplode - explodeBlendRef.current) * explodeDamp;
+        if (Math.abs(targetExplode - explodeBlendRef.current) < 0.0008) {
+          explodeBlendRef.current = targetExplode;
+        }
       }
 
       const px = pointerSmoothRef.current.x;
@@ -232,14 +289,15 @@ export function SpatialTheatre3D() {
       }
 
       // Compute camera pose along the Catmull-Rom corridor spline.
+      const mobile = isMobileRef.current;
       const currentStationPos = currentProgressRef.current * (STATION_COUNT - 1);
-      const cam = sampleCameraPath(currentStationPos);
+      const cam = sampleCameraPath(currentStationPos, mobile);
 
       // Gentle camera parallax yaw/pitch plus subtle pull-back when inspecting 3D exploded layers.
       const parallaxYaw = px * (2.6 - explodeBlend * 1.1);
       const parallaxPitch = -py * (1.8 - explodeBlend * 0.6);
-      const camPullbackZ = -310 * explodeBlend;
-      const camShiftY = 4 * explodeBlend;
+      const camPullbackZ = (mobile ? -170 : -310) * explodeBlend;
+      const camShiftY = (mobile ? 0 : 4) * explodeBlend;
 
       const cameraEl = cameraRef.current;
       if (cameraEl) {
@@ -250,7 +308,8 @@ export function SpatialTheatre3D() {
           `translate3d(${(-cam.x).toFixed(2)}px, ${(-cam.y).toFixed(2)}px, ${(-cam.z).toFixed(2)}px)`;
       }
 
-      // Update per-chamber atmospheric visibility, opacity, blur, and pointer-events directly.
+      // Update per-chamber atmospheric visibility, opacity, data-near, and pointer-events directly
+      // (zero per-frame Gaussian blur for crisp GPU performance).
       const nextActive = useSpatialStore.getState().activeStation;
       const nextBuckets: number[] = [];
 
@@ -262,40 +321,35 @@ export function SpatialTheatre3D() {
 
         if (!node) continue;
 
+        node.dataset.near = distance <= 1.25 ? 'true' : 'false';
+
         if (distance > 1.85 || (signedDelta < -0.78 && !isExploded)) {
           node.style.opacity = '0';
           node.style.visibility = 'hidden';
           node.style.pointerEvents = 'none';
-          node.style.filter = 'none';
         } else {
           let opacity = 1;
-          let blurPx = 0;
 
           if (signedDelta >= 0) {
-            // Ahead in the corridor: keep neighboring arch clearly visible emerging through the mist.
+            // Ahead in the corridor: keep neighboring arch clearly visible emerging through depth.
             if (distance <= 0.25) {
               opacity = 1;
-              blurPx = 0;
             } else if (distance <= 0.85) {
               const t = (distance - 0.25) / 0.6;
               opacity = 1 - t * 0.42;
-              blurPx = t * 1.1;
             } else {
               const t = (distance - 0.85) / 1.0;
               opacity = Math.max(0, 0.58 * (1 - t));
-              blurPx = 1.1 + t * 2.8;
             }
           } else {
             // Behind camera as viewer flies *through* this arch: fade cleanly so it never clips lens.
             const t = clamp(distance / 0.78, 0, 1);
             opacity = Math.max(0, 1 - t * t);
-            blurPx = t * 2.2;
           }
 
           node.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
           node.style.opacity = opacity.toFixed(3);
           node.style.pointerEvents = i === nextActive ? 'auto' : 'none';
-          node.style.filter = blurPx > 0.15 && !isExploded ? `blur(${blurPx.toFixed(2)}px)` : 'none';
         }
       }
 
@@ -305,18 +359,59 @@ export function SpatialTheatre3D() {
         setChamberDistances(nextBuckets);
       }
 
-      rafId = requestAnimationFrame(applyFrame);
+      // Demand-driven stop condition: zero idle CPU usage once camera/pointer/explode settle.
+      const camDelta = Math.abs(targetProgress - currentProgressRef.current);
+      const ptrDelta =
+        Math.abs(pointerTargetRef.current.x - pointerSmoothRef.current.x) +
+        Math.abs(pointerTargetRef.current.y - pointerSmoothRef.current.y);
+      const expDelta = Math.abs(targetExplode - explodeBlendRef.current);
+
+      if (isCruising || camDelta >= 0.00015 || ptrDelta >= 0.001 || expDelta >= 0.001) {
+        rafId = requestAnimationFrame(applyFrame);
+      }
     };
 
-    rafId = requestAnimationFrame(applyFrame);
+    const unsubscribeStore = useSpatialStore.subscribe((state, prev) => {
+      if (
+        state.targetProgress !== prev.targetProgress ||
+        state.activeStation !== prev.activeStation ||
+        state.atelierExplodedView !== prev.atelierExplodedView ||
+        state.autoCruise !== prev.autoCruise ||
+        state.ambientPaused !== prev.ambientPaused ||
+        state.selectedProjectId !== prev.selectedProjectId
+      ) {
+        wakeLoop();
+      }
+    });
+
+    reducedMotionQuery.addEventListener('change', handleMotionChange);
+    mobileQuery.addEventListener('change', handleMobileChange);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('pointerleave', handlePointerLeave);
+    window.addEventListener('resize', handleResize, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Kick initial render frame; loop settles to idle automatically.
+    wakeLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      isDisposed = true;
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+      }
+      unsubscribeStore();
+      reducedMotionQuery.removeEventListener('change', handleMotionChange);
+      mobileQuery.removeEventListener('change', handleMobileChange);
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
-      reducedMotionQuery.removeEventListener('change', handleMotionChange);
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
+
+  const xScale = isMobile ? 0.22 : 1;
+  const yScale = isMobile ? 0.22 : 1;
+  const rotScale = isMobile ? 0.35 : 1;
 
   const viewportStyle: CSSProperties = {
     position: 'fixed',
@@ -325,7 +420,7 @@ export function SpatialTheatre3D() {
     height: '100%',
     zIndex: 1,
     perspective: '1400px',
-    perspectiveOrigin: '50% calc(50% - 14px)',
+    perspectiveOrigin: isMobile ? '50% calc(50% - 4px)' : '50% calc(50% - 14px)',
     overflow: 'hidden',
     backgroundColor: 'transparent',
     backgroundImage: `radial-gradient(ellipse 88% 76% at 50% 46%, transparent 28%, ${activeChamber.palette.parchmentDeep}AA 100%)`,
@@ -338,8 +433,9 @@ export function SpatialTheatre3D() {
   };
 
   return (
-    <div ref={viewportRef} className="mucha-theatre-viewport" style={viewportStyle}>
-      {/* Warm luminous horizon aura softening the Z-corridor vanishing point */}
+    <>
+      <div ref={viewportRef} className="mucha-theatre-viewport" style={viewportStyle}>
+        {/* Warm luminous horizon aura softening the Z-corridor vanishing point */}
       <div
         aria-hidden="true"
         style={{
@@ -378,8 +474,8 @@ export function SpatialTheatre3D() {
               position: 'absolute',
               left: '50%',
               top: '50%',
-              width: 'min(1080px, 86vw)',
-              height: 'min(640px, 76vh)',
+              width: isMobile ? 'calc(100dvw - 24px)' : 'min(1080px, 86vw)',
+              height: isMobile ? '72dvh' : 'min(640px, 76vh)',
               transformStyle: 'preserve-3d',
               pointerEvents: 'none',
               transform: `translate3d(calc(-50% + ${arch.x}px), calc(-50% + ${arch.y}px), ${arch.z}px) rotateY(${arch.rotY}deg)`,
@@ -392,7 +488,7 @@ export function SpatialTheatre3D() {
               style={{
                 width: '100%',
                 height: '100%',
-                opacity: atelierExplodedView ? 0.14 : 0.28,
+                opacity: atelierExplodedView ? 0.12 : isMobile ? 0.2 : 0.28,
                 transition: 'opacity 0.6s ease',
               }}
             >
@@ -420,13 +516,13 @@ export function SpatialTheatre3D() {
                 left: '8%',
                 right: '8%',
                 bottom: '-12px',
-                height: '540px',
+                height: isMobile ? '340px' : '540px',
                 transformOrigin: '50% 100%',
                 transform: 'rotateX(90deg)',
                 borderLeft: `1px solid ${arch.gold}`,
                 borderRight: `1px solid ${arch.gold}`,
-                background: `linear-gradient(to top, transparent 0%, rgba(200, 157, 84, 0.06) 50%, transparent 100%)`,
-                opacity: 0.42,
+                background: 'linear-gradient(to top, transparent 0%, rgba(200, 157, 84, 0.06) 50%, transparent 100%)',
+                opacity: isMobile ? 0.3 : 0.42,
               }}
             />
           </div>
@@ -436,7 +532,10 @@ export function SpatialTheatre3D() {
         {MUCHA_CHAMBERS.map((chamber, index) => {
           const isActive = index === activeStation;
           const distanceFactor = chamberDistances[index] ?? Math.abs(index - activeStation);
-          const [wx, wy, wz] = chamber.worldPosition;
+          const [rawX, rawY, wz] = chamber.worldPosition;
+          const wx = rawX * xScale;
+          const wy = rawY * yScale;
+          const rotY = chamber.worldRotateY * rotScale;
           const exploded = atelierExplodedView && isActive;
 
           return (
@@ -448,17 +547,20 @@ export function SpatialTheatre3D() {
               className="mucha-chamber-node"
               data-chamber-index={index}
               data-active={isActive ? 'true' : 'false'}
+              data-near={distanceFactor <= 1.25 ? 'true' : 'false'}
               aria-hidden={!isActive}
               inert={!isActive || undefined}
               style={{
                 position: 'absolute',
                 left: '50%',
-                top: 'calc(50% - 14px)',
-                width: 'min(1140px, 90vw)',
-                height: 'min(620px, calc(100dvh - 184px))',
-                minHeight: '420px',
+                top: isMobile ? 'calc(50% - 4px)' : 'calc(50% - 14px)',
+                width: isMobile ? 'calc(100dvw - 16px)' : 'min(1140px, 90vw)',
+                height: isMobile
+                  ? 'calc(100dvh - 118px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))'
+                  : 'min(620px, calc(100dvh - 184px))',
+                minHeight: isMobile ? '0px' : '420px',
                 transformStyle: 'preserve-3d',
-                transform: `translate3d(calc(-50% + ${wx}px), calc(-50% + ${wy}px), ${wz}px) rotateY(${chamber.worldRotateY}deg)`,
+                transform: `translate3d(calc(-50% + ${wx}px), calc(-50% + ${wy}px), ${wz}px) rotateY(${rotY}deg)`,
                 zIndex: isActive ? 10 : Math.max(1, 5 - Math.abs(index - activeStation)),
                 opacity: isActive ? 1 : 0,
                 pointerEvents: isActive ? 'auto' : 'none',
@@ -471,5 +573,52 @@ export function SpatialTheatre3D() {
         })}
       </div>
     </div>
+
+      {atelierExplodedView && isMobile && (
+        <div
+          aria-label="3D layer index"
+          style={{
+            pointerEvents: 'none',
+            position: 'fixed',
+            top: 'calc(50px + env(safe-area-inset-top, 0px))',
+            left: '10px',
+            right: '10px',
+            zIndex: 35,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '4px 6px',
+          }}
+        >
+          {[
+            t.planes.botanical,
+            t.planes.cartouche,
+            t.planes.proscenium,
+            t.planes.lithograph,
+            t.planes.halo,
+            t.planes.sunburst,
+          ].map((label) => (
+            <span
+              key={label}
+              style={{
+                background: 'rgba(44, 30, 24, 0.94)',
+                color: '#F5E6C4',
+                border: '1px solid #C89D54',
+                borderRadius: '999px',
+                padding: '3px 8px',
+                fontSize: '0.54rem',
+                fontWeight: 700,
+                textAlign: 'center',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                boxShadow: '0 4px 12px rgba(44, 30, 24, 0.28)',
+              }}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

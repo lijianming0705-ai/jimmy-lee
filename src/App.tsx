@@ -3,7 +3,8 @@ import { ProjectFolioDialog } from './components/chambers/ProjectFolioDialog';
 import { GoldDustCanvas } from './components/mucha/GoldDustCanvas';
 import { MuchaHudFrame, navigateWithTransition } from './components/theatre/MuchaHudFrame';
 import { SpatialTheatre3D } from './components/theatre/SpatialTheatre3D';
-import { MUCHA_CHAMBERS, PROFILE } from './data/profile';
+import { getLocalizedContent } from './data/i18n';
+import { MUCHA_CHAMBERS } from './data/profile';
 import { STATION_COUNT, useSpatialStore } from './store/spatialStore';
 
 function isEventInsideDialog(target: EventTarget | null): boolean {
@@ -17,12 +18,37 @@ function isEditableElement(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-export function App() {
-  const touchStartYRef = useRef<number | null>(null);
+interface TouchGestureState {
+  startX: number;
+  startY: number;
+  lastY: number;
+  axis: 'undecided' | 'horizontal' | 'vertical';
+  swipedStation: boolean;
+  usedVerticalScrub: boolean;
+  scrollEl: HTMLElement | null;
+  startedAtTop: boolean;
+  startedAtBottom: boolean;
+}
 
+export function App() {
+  const touchRef = useRef<TouchGestureState | null>(null);
+
+  const locale = useSpatialStore((state) => state.locale);
   const activeStation = useSpatialStore((state) => state.activeStation);
   const ambientPaused = useSpatialStore((state) => state.ambientPaused);
+
+  const t = getLocalizedContent(locale);
   const activeChamber = MUCHA_CHAMBERS[activeStation] ?? MUCHA_CHAMBERS[0];
+
+  // Keep <html lang>, document title, and meta description synced with the active locale.
+  useEffect(() => {
+    document.documentElement.lang = t.htmlLang;
+    document.title = t.meta.title;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta instanceof HTMLMetaElement) {
+      descMeta.content = t.meta.description;
+    }
+  }, [t.htmlLang, t.meta.description, t.meta.title]);
 
   useEffect(() => {
     const handleWheel = (event: WheelEvent) => {
@@ -30,6 +56,18 @@ export function App() {
       // Let the native <dialog> folio scroll normally when open.
       if (store.selectedProjectId !== null || isEventInsideDialog(event.target)) {
         return;
+      }
+
+      // Let inner scrollable mobile chamber panels scroll vertically when overflowing.
+      if (event.target instanceof Element) {
+        const scrollEl = event.target.closest('[data-chamber-scroll="true"]') as HTMLElement | null;
+        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 4 && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+          const atTop = scrollEl.scrollTop <= 1 && event.deltaY < 0;
+          const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 1 && event.deltaY > 0;
+          if (!atTop && !atBottom) {
+            return;
+          }
+        }
       }
 
       event.preventDefault();
@@ -40,33 +78,81 @@ export function App() {
 
     const handleTouchStart = (event: TouchEvent) => {
       const store = useSpatialStore.getState();
-      if (store.selectedProjectId !== null || isEventInsideDialog(event.target)) {
-        touchStartYRef.current = null;
+      if (store.selectedProjectId !== null || isEventInsideDialog(event.target) || event.touches.length !== 1) {
+        touchRef.current = null;
         return;
       }
-      if (event.touches.length > 0) {
-        touchStartYRef.current = event.touches[0].clientY;
-      }
+
+      const touch = event.touches[0];
+      const scrollEl =
+        event.target instanceof Element
+          ? (event.target.closest('[data-chamber-scroll="true"]') as HTMLElement | null)
+          : null;
+
+      touchRef.current = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        lastY: touch.clientY,
+        axis: 'undecided',
+        swipedStation: false,
+        usedVerticalScrub: false,
+        scrollEl,
+        startedAtTop: !scrollEl || scrollEl.scrollTop <= 2,
+        startedAtBottom: !scrollEl || scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 2,
+      };
     };
 
     const handleTouchMove = (event: TouchEvent) => {
+      const g = touchRef.current;
       const store = useSpatialStore.getState();
-      if (
-        store.selectedProjectId !== null ||
-        isEventInsideDialog(event.target) ||
-        touchStartYRef.current === null ||
-        event.touches.length === 0
-      ) {
+      if (!g || store.selectedProjectId !== null || isEventInsideDialog(event.target) || event.touches.length !== 1) {
         return;
       }
-      const currentY = event.touches[0].clientY;
-      const deltaY = touchStartYRef.current - currentY;
-      touchStartYRef.current = currentY;
-      store.addScrollDelta(deltaY * 0.00095);
+
+      const touch = event.touches[0];
+      const dx = touch.clientX - g.startX;
+      const dy = touch.clientY - g.startY;
+      const stepY = g.lastY - touch.clientY;
+      g.lastY = touch.clientY;
+
+      if (g.axis === 'undecided' && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        g.axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'horizontal' : 'vertical';
+      }
+
+      if (g.axis === 'horizontal') {
+        if (!g.swipedStation && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          g.swipedStation = true;
+          navigateWithTransition(store.activeStation + (dx < 0 ? 1 : -1));
+        }
+        return;
+      }
+
+      if (g.axis === 'vertical') {
+        const hasOverflow = g.scrollEl !== null && g.scrollEl.scrollHeight > g.scrollEl.clientHeight + 4;
+        if (hasOverflow) {
+          // Allow native vertical scrolling inside the chamber body; only switch at overscroll edges.
+          if (!g.swipedStation && g.startedAtTop && dy > 64) {
+            g.swipedStation = true;
+            navigateWithTransition(store.activeStation - 1);
+          } else if (!g.swipedStation && g.startedAtBottom && dy < -64) {
+            g.swipedStation = true;
+            navigateWithTransition(store.activeStation + 1);
+          }
+        } else {
+          g.usedVerticalScrub = true;
+          store.addScrollDelta(stepY * 0.00095);
+        }
+      }
     };
 
     const handleTouchEnd = () => {
-      touchStartYRef.current = null;
+      const g = touchRef.current;
+      touchRef.current = null;
+      if (g && g.usedVerticalScrub && !g.swipedStation) {
+        const store = useSpatialStore.getState();
+        const nearest = Math.round(store.targetProgress * (STATION_COUNT - 1));
+        store.goToStation(nearest);
+      }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -108,6 +194,7 @@ export function App() {
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
@@ -115,6 +202,7 @@ export function App() {
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -136,27 +224,27 @@ export function App() {
       {/* Visually-hidden semantic accessibility & SEO summary */}
       <main className="sr-only">
         <h1>
-          {PROFILE.identity.name} ({PROFILE.identity.fullName}) - {PROFILE.identity.role}
+          {t.profile.identity.name} ({t.profile.identity.fullName}) - {t.profile.identity.role}
         </h1>
-        <p>{PROFILE.identity.tagline}</p>
+        <p>{t.profile.identity.tagline}</p>
         <section>
-          <h2>About</h2>
-          <p>{PROFILE.about.summaryLines.join(' ')}</p>
+          <h2>{t.srOnly.aboutHeading}</h2>
+          <p>{t.profile.about.summaryLines.join(' ')}</p>
         </section>
         <section>
-          <h2>Experience</h2>
+          <h2>{t.srOnly.experienceHeading}</h2>
           <ul>
-            {PROFILE.experience.map((exp) => (
+            {t.profile.experience.map((exp) => (
               <li key={exp.id}>
-                {exp.period}: {exp.role} at {exp.organization} - {exp.summary}
+                {exp.period}: {exp.role} {t.srOnly.atLabel} {exp.organization} - {exp.summary}
               </li>
             ))}
           </ul>
         </section>
         <section>
-          <h2>Projects</h2>
+          <h2>{t.srOnly.projectsHeading}</h2>
           <ul>
-            {PROFILE.projects.map((proj) => (
+            {t.profile.projects.map((proj) => (
               <li key={proj.id}>
                 {proj.title} ({proj.category}): {proj.summary}
               </li>
@@ -164,9 +252,9 @@ export function App() {
           </ul>
         </section>
         <section>
-          <h2>Contact</h2>
+          <h2>{t.srOnly.contactHeading}</h2>
           <p>
-            Email: {PROFILE.contact.email} | GitHub: {PROFILE.contact.githubUrl}
+            {t.srOnly.emailLabel}: {t.profile.contact.email} | {t.srOnly.githubLabel}: {t.profile.contact.githubUrl}
           </p>
         </section>
       </main>

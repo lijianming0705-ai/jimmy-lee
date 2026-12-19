@@ -42,6 +42,22 @@
     inset 0 1px 0 rgba(255, 252, 244, 0.92);
 }
 
+/* Locale-specific Classical Serif Font Stacks */
+:root:lang(zh-CN) {
+  --mucha-font-display: 'Cinzel Decorative', 'Cormorant Garamond', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STZhongsong', serif;
+  --mucha-font-serif: 'Cormorant Garamond', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STZhongsong', serif;
+}
+
+:root:lang(ja) {
+  --mucha-font-display: 'Cinzel Decorative', 'Cormorant Garamond', 'Noto Serif JP', 'Source Han Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --mucha-font-serif: 'Cormorant Garamond', 'Noto Serif JP', 'Source Han Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+
+:root:lang(ko) {
+  --mucha-font-display: 'Cinzel Decorative', 'Cormorant Garamond', 'Noto Serif KR', 'Source Han Serif KR', 'AppleMyungjo', 'Batang', serif;
+  --mucha-font-serif: 'Cormorant Garamond', 'Noto Serif KR', 'Source Han Serif KR', 'AppleMyungjo', 'Batang', serif;
+}
+
 /* --------------------------------------------------------------------------
    Metallic Gold-Foil Shimmer Utility (pointer-reactive)
    -------------------------------------------------------------------------- */
@@ -97,6 +113,7 @@
    -------------------------------------------------------------------------- */
 .mucha-card {
   position: relative;
+  contain: layout style;
   background:
     linear-gradient(
       160deg,
@@ -259,6 +276,15 @@
   transition: transform 0.65s var(--mucha-ease-atelier), width 0.65s var(--mucha-ease-atelier);
 }
 
+/* Generous touch targets on coarse-pointer (mobile/tablet) devices */
+@media (pointer: coarse) {
+  .mucha-seal-btn,
+  .mucha-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    6-Plane 3D Paper-Theatre Spatial Architecture
    -------------------------------------------------------------------------- */
@@ -316,12 +342,22 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  will-change: transform;
   transform: translate3d(
     calc(var(--pointer-x, 0) * var(--plane-parallax, 0) * 34px),
     calc(var(--pointer-y, 0) * var(--plane-parallax, 0) * 24px),
     calc(var(--plane-z, 0px) * var(--explode-factor, 1))
   );
+  transition: opacity 0.45s ease;
+}
+
+/* Scope GPU layer promotion strictly to active & adjacent chambers */
+.mucha-chamber-node[data-near="true"] .mucha-plane {
+  will-change: transform;
+}
+
+/* Enable smooth transform transition only during exploded-view choreography */
+.mucha-chamber-stage.is-exploded .mucha-plane,
+.mucha-chamber-stage[data-exploding="true"] .mucha-plane {
   transition:
     transform 0.75s var(--mucha-ease-atelier),
     opacity 0.45s ease;
@@ -370,31 +406,52 @@
 /* Perspective-compensated staircase ladder along the right margin so all 6
    depth plaques project cleanly ~40–47px apart vertically with zero overlap */
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="BOTANICAL"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(6)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(6)[data-plane-label]::after {
   top: -42px;
 }
 
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="CARTOUCHE"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(5)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(5)[data-plane-label]::after {
   top: 2px;
 }
 
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="PROSCENIUM"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(4)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(4)[data-plane-label]::after {
   top: 52px;
 }
 
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="LITHOGRAPH"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(3)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(3)[data-plane-label]::after {
   top: 108px;
 }
 
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="BYZANTINE"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(2)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(2)[data-plane-label]::after {
   top: 174px;
 }
 
 .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="SUNBURST"]::after,
-.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(1)[data-plane-label]::after {
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-of-type(1)[data-plane-label]::after {
   top: 248px;
+}
+
+/* Mobile 3D Layer View (paired with SpatialTheatre3D's 2×3 gilded HUD legend) */
+@media (max-width: 900px) {
+  .mucha-theatre-viewport {
+    padding-block: 56px 76px;
+  }
+
+  .mucha-chamber-node {
+    max-width: calc(100dvw - 12px);
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .mucha-chamber-stage.is-exploded {
+    transform: translateY(46px) rotateX(9deg) rotateY(-16deg) scale(0.64);
+    --explode-factor: 1.12;
+  }
+
+  .mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label]::after {
+    display: none !important;
+  }
 }

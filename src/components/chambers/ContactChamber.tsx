@@ -1,10 +1,11 @@
 import type { CSSProperties, JSX } from 'react';
-import { MUCHA_CHAMBERS, PROFILE } from '../../data/profile';
+import { MUCHA_CHAMBERS } from '../../data/profile';
+import { getLocalizedContent } from '../../data/i18n';
 import { useSpatialStore } from '../../store/spatialStore';
 import { MuchaArchFrame } from '../mucha/MuchaArchFrame';
 import { ByzantineHaloSVG } from '../mucha/ByzantineHaloSVG';
 import { BotanicalForegroundSVG } from '../mucha/BotanicalForegroundSVG';
-import type { ChamberViewProps } from './OriginChamber';
+import { MuchaLithographPicture, type ChamberViewProps } from './OriginChamber';
 
 function getChamberVars(index: number): CSSProperties {
   const { palette } = MUCHA_CHAMBERS[index];
@@ -29,12 +30,18 @@ export function ContactChamber({
 }: ChamberViewProps): JSX.Element {
   const chamber = MUCHA_CHAMBERS[4];
   const { palette } = chamber;
+  const locale = useSpatialStore((s) => s.locale);
   const copiedEmail = useSpatialStore((s) => s.copiedEmail);
   const copyEmailToClipboard = useSpatialStore((s) => s.copyEmailToClipboard);
   const pulseCount = useSpatialStore((s) => s.pulseCount);
   const triggerSignalPulse = useSpatialStore((s) => s.triggerSignalPulse);
   const ambientPaused = useSpatialStore((s) => s.ambientPaused);
+  const t = getLocalizedContent(locale);
+  const ch = t.chambers[4];
+  const isCjk = locale !== 'en';
+  const displayWordSpacing = isCjk ? '0.06em' : '0.18em';
   const depthAttenuation = Math.max(0.35, 1 - distanceFactor * 0.25);
+  const showBackdropArt = isActive || distanceFactor <= 1.2 || exploded;
 
   return (
     <section
@@ -54,7 +61,7 @@ export function ContactChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -320mm · VELLUM SUNBURST"
+        data-plane-label={t.planes.sunburst}
         style={{
           ['--plane-z' as string]: '-320px',
           ['--plane-parallax' as string]: '-0.55',
@@ -107,7 +114,7 @@ export function ContactChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -180mm · BYZANTINE HALO"
+        data-plane-label={t.planes.halo}
         style={{
           ['--plane-z' as string]: '-180px',
           ['--plane-parallax' as string]: '-0.32',
@@ -128,7 +135,7 @@ export function ContactChamber({
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
             size="clamp(390px, 52vw, 640px)"
-            paused={ambientPaused}
+            paused={ambientPaused || (!isActive && distanceFactor > 1.1)}
             pulseCount={pulseCount}
             glyphs={['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓']}
           />
@@ -139,7 +146,7 @@ export function ContactChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -60mm · LITHOGRAPH PLATE"
+        data-plane-label={t.planes.lithograph}
         style={{
           ['--plane-z' as string]: '-60px',
           ['--plane-parallax' as string]: '-0.14',
@@ -163,26 +170,22 @@ export function ContactChamber({
             transition: 'opacity 0.45s ease',
           }}
         >
-          <img
-            src={chamber.artPath}
-            alt=""
-            loading="eager"
-            decoding="async"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: '50% 24%',
-              display: 'block',
-            }}
-          />
+          {showBackdropArt && (
+            <MuchaLithographPicture
+              chamber={chamber}
+              alt=""
+              sizes="(max-width: 820px) 240px, 430px"
+              priority="low"
+              style={{ objectPosition: '50% 24%' }}
+            />
+          )}
         </div>
       </div>
 
       {/* Plane 4: Interactive Arch & Content Plane */}
       <div
-        className="mucha-plane"
-        data-plane-label="Z 0mm · PROSCENIUM & CONTENT"
+        className="mucha-plane mucha-chamber-p4"
+        data-plane-label={t.planes.proscenium}
         style={{
           ['--plane-z' as string]: '0px',
           ['--plane-parallax' as string]: '0',
@@ -195,6 +198,7 @@ export function ContactChamber({
         }}
       >
         <div
+          className="mucha-chamber-p4-inner"
           style={{
             width: 'min(970px, 100%)',
             maxHeight: '100%',
@@ -206,8 +210,8 @@ export function ContactChamber({
           <MuchaArchFrame
             roman={chamber.roman}
             title={chamber.frenchTitle}
-            subtitle={chamber.allegorySubtitle}
-            bannerText={`${chamber.roman} · ${chamber.frenchTitle} · ${chamber.chineseTitle}`}
+            subtitle={ch.allegorySubtitle}
+            bannerText={`${chamber.roman} · ${chamber.frenchTitle} · ${ch.localizedTitle}`}
             accentColor={palette.primary}
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
@@ -215,6 +219,7 @@ export function ContactChamber({
             variant="astrolabe"
           >
             <div
+              className="mucha-contact-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'minmax(175px, 0.72fr) minmax(280px, 1.28fr)',
@@ -227,6 +232,7 @@ export function ContactChamber({
             >
               {/* Vivid Arched Astral Muse Lithograph Portrait */}
               <div
+                className="mucha-contact-portrait"
                 style={{
                   position: 'relative',
                   justifySelf: 'center',
@@ -249,19 +255,12 @@ export function ContactChamber({
                     background: palette.parchment,
                   }}
                 >
-                  <img
-                    src={chamber.artPath}
-                    alt="Alphonse Mucha style allegory of Zodiac and Celestial Correspondence reaching toward a golden crescent moon"
-                    loading="eager"
-                    decoding="async"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: '50% 18%',
-                      display: 'block',
-                      opacity: 1,
-                    }}
+                  <MuchaLithographPicture
+                    chamber={chamber}
+                    alt={ch.artAlt}
+                    sizes="(max-width: 820px) 160px, 248px"
+                    priority="low"
+                    style={{ objectPosition: '50% 18%', opacity: 1 }}
                   />
                 </div>
               </div>
@@ -283,215 +282,221 @@ export function ContactChamber({
                   gap: 'clamp(10px, 1.5vh, 15px)',
                 }}
               >
-              <span
-                className="mucha-ribbon-pill"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  padding: '4px 14px',
-                  borderRadius: '999px',
-                  border: `1px solid ${palette.primary}`,
-                  background: `${palette.primary}18`,
-                  color: palette.ink,
-                  fontFamily: "'Cormorant Garamond', Georgia, serif",
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                <span aria-hidden="true">✦</span>
-                {PROFILE.contact.availability}
-              </span>
-
-              <div>
-                <h2
-                  id="chamber-heading-4"
-                  tabIndex={-1}
+                <span
+                  className="mucha-ribbon-pill"
                   style={{
-                    margin: 0,
-                    fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
-                    fontSize: 'clamp(1.36rem, 2.4vw, 2.02rem)',
-                    color: palette.ink,
-                    letterSpacing: '0.06em',
-                    wordSpacing: '0.2em',
-                    outline: 'none',
-                  }}
-                >
-                  CELESTIAL DISPATCH
-                </h2>
-                <p
-                  style={{
-                    margin: '6px 0 0',
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
-                    fontSize: 'clamp(0.98rem, 1.3vw, 1.14rem)',
-                    fontWeight: 600,
-                    fontStyle: 'italic',
-                    color: palette.inkSoft,
-                  }}
-                >
-                  Direct correspondence for AI agent architecture, spatial WebGL worlds, and creative engineering.
-                </p>
-              </div>
-
-              {/* Wax-seal / Brass-medallion Copy Email Button */}
-              <button
-                type="button"
-                className="mucha-seal-btn mucha-gold-foil mucha-interactive"
-                onClick={() => {
-                  void copyEmailToClipboard();
-                }}
-                aria-live="polite"
-                style={{
-                  cursor: 'pointer',
-                  padding: '12px 26px',
-                  borderRadius: '999px',
-                  border: `2px solid ${palette.ink}`,
-                  background: copiedEmail
-                    ? `linear-gradient(135deg, ${palette.secondary}, ${palette.goldBright})`
-                    : `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
-                  color: palette.ink,
-                  fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
-                  fontSize: 'clamp(0.8rem, 1.15vw, 0.96rem)',
-                  fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  boxShadow: `0 10px 26px rgba(31, 39, 48, 0.18), inset 0 1px 0 rgba(255,255,255,0.65)`,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  translate: '0px',
-                  rotate: '0deg',
-                  scale: '1',
-                }}
-              >
-                <span aria-hidden="true">{copiedEmail ? '✓' : '✉'}</span>
-                <span>{copiedEmail ? 'COPIED TO FOLIO' : PROFILE.contact.email}</span>
-              </button>
-
-              {/* Correspondence Portals + Astral Resonance Bell */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  justifyContent: 'center',
-                  gap: '10px',
-                  width: '100%',
-                }}
-              >
-                <a
-                  href={PROFILE.contact.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mucha-seal-btn mucha-interactive"
-                  style={{
-                    textDecoration: 'none',
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: `1.4px solid ${palette.primary}`,
-                    background: 'rgba(250, 243, 227, 0.92)',
-                    color: palette.ink,
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
-                    fontSize: '0.94rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.06em',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '7px',
-                    translate: '0px',
-                    rotate: '0deg',
-                    scale: '1',
-                  }}
-                >
-                  <span>GitHub</span>
-                  <span style={{ color: palette.primary }}>{PROFILE.contact.githubHandle}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-
-                <a
-                  href={PROFILE.contact.portfolioRepoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mucha-seal-btn mucha-interactive"
-                  style={{
-                    textDecoration: 'none',
-                    padding: '9px 18px',
+                    padding: '4px 14px',
                     borderRadius: '999px',
-                    border: `1.4px solid ${palette.gold}`,
-                    background: 'rgba(250, 243, 227, 0.92)',
+                    border: `1px solid ${palette.primary}`,
+                    background: `${palette.primary}18`,
                     color: palette.ink,
-                    fontFamily: "'Cormorant Garamond', Georgia, serif",
-                    fontSize: '0.94rem',
+                    fontFamily: 'var(--mucha-font-serif)',
+                    fontSize: '0.78rem',
                     fontWeight: 700,
-                    letterSpacing: '0.06em',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    translate: '0px',
-                    rotate: '0deg',
-                    scale: '1',
+                    letterSpacing: isCjk ? '0.08em' : '0.14em',
+                    textTransform: 'uppercase',
                   }}
                 >
-                  <span>Portfolio Source</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
+                  <span aria-hidden="true">✦</span>
+                  {t.profile.contact.availability}
+                </span>
 
-                <button
-                  type="button"
-                  className="mucha-seal-btn mucha-interactive"
-                  onClick={triggerSignalPulse}
-                  style={{
-                    cursor: 'pointer',
-                    padding: '9px 18px',
-                    borderRadius: '999px',
-                    border: `1.4px solid ${palette.gold}`,
-                    background: `${palette.primary}`,
-                    color: palette.parchment,
-                    fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    wordSpacing: '0.18em',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    boxShadow: `0 6px 18px rgba(31, 39, 48, 0.18)`,
-                    translate: '0px',
-                    rotate: '0deg',
-                    scale: '1',
-                  }}
-                >
-                  <span aria-hidden="true">🔔</span>
-                  <span>ASTRAL BELL</span>
-                  <span
+                <div>
+                  <h2
+                    id="chamber-heading-4"
+                    tabIndex={-1}
                     style={{
-                      padding: '1px 7px',
-                      borderRadius: '999px',
-                      background: `${palette.goldBright}`,
+                      margin: 0,
+                      fontFamily: 'var(--mucha-font-display)',
+                      fontSize: 'clamp(1.36rem, 2.4vw, 2.02rem)',
                       color: palette.ink,
-                      fontSize: '0.7rem',
+                      letterSpacing: '0.06em',
+                      wordSpacing: isCjk ? '0.06em' : '0.2em',
+                      outline: 'none',
                     }}
                   >
-                    {pulseCount}
-                  </span>
+                    {t.contact.heading}
+                  </h2>
+                  <p
+                    style={{
+                      margin: '6px 0 0',
+                      fontFamily: 'var(--mucha-font-serif)',
+                      fontSize: 'clamp(0.98rem, 1.3vw, 1.14rem)',
+                      fontWeight: 600,
+                      fontStyle: isCjk ? 'normal' : 'italic',
+                      color: palette.inkSoft,
+                    }}
+                  >
+                    {t.contact.subtitle}
+                  </p>
+                </div>
+
+                {/* Wax-seal / Brass-medallion Copy Email Button */}
+                <button
+                  type="button"
+                  className="mucha-seal-btn mucha-gold-foil mucha-interactive mucha-contact-email-btn"
+                  onClick={() => {
+                    void copyEmailToClipboard();
+                  }}
+                  aria-live="polite"
+                  style={{
+                    cursor: 'pointer',
+                    padding: '12px 26px',
+                    borderRadius: '999px',
+                    border: `2px solid ${palette.ink}`,
+                    background: copiedEmail
+                      ? `linear-gradient(135deg, ${palette.secondary}, ${palette.goldBright})`
+                      : `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
+                    color: palette.ink,
+                    fontFamily: copiedEmail ? 'var(--mucha-font-display)' : 'var(--mucha-font-mono)',
+                    fontSize: 'clamp(0.78rem, 1.05vw, 0.92rem)',
+                    fontWeight: 700,
+                    letterSpacing: copiedEmail ? (isCjk ? '0.08em' : '0.1em') : '0.03em',
+                    wordSpacing: copiedEmail ? (isCjk ? '0.06em' : '0.16em') : 'normal',
+                    textTransform: 'none',
+                    boxShadow: `0 10px 26px rgba(31, 39, 48, 0.18), inset 0 1px 0 rgba(255,255,255,0.65)`,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    translate: '0px',
+                    rotate: '0deg',
+                    scale: '1',
+                  }}
+                >
+                  <span aria-hidden="true">{copiedEmail ? '✓' : '✉'}</span>
+                  <span>{copiedEmail ? t.contact.copiedLabel : t.profile.contact.email}</span>
                 </button>
-              </div>
-              <p
-                aria-live="polite"
-                style={{
-                  margin: 0,
-                  fontFamily: "'Cormorant Garamond', Georgia, serif",
-                  fontSize: '0.86rem',
-                  fontWeight: 600,
-                  color: palette.inkSoft,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {pulseCount === 0
-                  ? `${PROFILE.identity.location} · RING BELL TO SEND RESONANCE`
-                  : `${pulseCount} ASTRAL ${pulseCount === 1 ? 'DISPATCH' : 'DISPATCHES'} SENT THROUGH ZODIAC HALO`}
-              </p>
+
+                {/* Correspondence Portals + Astral Resonance Bell */}
+                <div
+                  className="mucha-contact-actions"
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    width: '100%',
+                  }}
+                >
+                  <a
+                    href={t.profile.contact.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mucha-seal-btn mucha-interactive"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '9px 18px',
+                      borderRadius: '999px',
+                      border: `1.4px solid ${palette.primary}`,
+                      background: 'rgba(250, 243, 227, 0.92)',
+                      color: palette.ink,
+                      fontFamily: 'var(--mucha-font-serif)',
+                      fontSize: '0.94rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                      translate: '0px',
+                      rotate: '0deg',
+                      scale: '1',
+                    }}
+                  >
+                    <span>{t.contact.githubLabel}</span>
+                    <span style={{ color: palette.primary, whiteSpace: 'nowrap' }}>
+                      {t.profile.contact.githubHandle}
+                    </span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+
+                  <a
+                    href={t.profile.contact.portfolioRepoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mucha-seal-btn mucha-interactive"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '9px 18px',
+                      borderRadius: '999px',
+                      border: `1.4px solid ${palette.gold}`,
+                      background: 'rgba(250, 243, 227, 0.92)',
+                      color: palette.ink,
+                      fontFamily: 'var(--mucha-font-serif)',
+                      fontSize: '0.94rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                      translate: '0px',
+                      rotate: '0deg',
+                      scale: '1',
+                    }}
+                  >
+                    <span>{t.contact.sourceLabel}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    className="mucha-seal-btn mucha-interactive"
+                    onClick={triggerSignalPulse}
+                    style={{
+                      cursor: 'pointer',
+                      padding: '9px 18px',
+                      borderRadius: '999px',
+                      border: `1.4px solid ${palette.gold}`,
+                      background: `${palette.primary}`,
+                      color: palette.parchment,
+                      fontFamily: 'var(--mucha-font-display)',
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      letterSpacing: isCjk ? '0.08em' : '0.1em',
+                      wordSpacing: displayWordSpacing,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      boxShadow: `0 6px 18px rgba(31, 39, 48, 0.18)`,
+                      translate: '0px',
+                      rotate: '0deg',
+                      scale: '1',
+                    }}
+                  >
+                    <span aria-hidden="true">🔔</span>
+                    <span>{t.contact.bellLabel}</span>
+                    <span
+                      style={{
+                        padding: '1px 7px',
+                        borderRadius: '999px',
+                        background: `${palette.goldBright}`,
+                        color: palette.ink,
+                        fontSize: '0.7rem',
+                      }}
+                    >
+                      {pulseCount}
+                    </span>
+                  </button>
+                </div>
+
+                <p
+                  aria-live="polite"
+                  style={{
+                    margin: 0,
+                    fontFamily: 'var(--mucha-font-serif)',
+                    fontSize: '0.86rem',
+                    fontWeight: 600,
+                    color: palette.inkSoft,
+                    letterSpacing: isCjk ? '0.06em' : '0.12em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {pulseCount === 0
+                    ? `${t.profile.identity.location} · ${t.contact.ringHint}`
+                    : t.contact.resonanceSent(pulseCount)}
+                </p>
               </div>
             </div>
           </MuchaArchFrame>
@@ -500,9 +505,9 @@ export function ContactChamber({
 
       {/* Plane 5: Ribbon Cartouche & Gold Filigree */}
       <div
-        className="mucha-plane mucha-plane--decorative"
+        className="mucha-plane mucha-plane--decorative mucha-chamber-p5"
         aria-hidden="true"
-        data-plane-label="Z +90mm · GILDED CARTOUCHE"
+        data-plane-label={t.planes.cartouche}
         style={{
           ['--plane-z' as string]: '90px',
           ['--plane-parallax' as string]: '0.22',
@@ -514,6 +519,7 @@ export function ContactChamber({
         }}
       >
         <div
+          className="mucha-chamber-sill-pill"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -523,18 +529,16 @@ export function ContactChamber({
             border: `1px solid ${palette.gold}`,
             background: 'rgba(237, 227, 204, 0.94)',
             boxShadow: '0 4px 14px rgba(31, 39, 48, 0.14)',
-            fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+            fontFamily: 'var(--mucha-font-display)',
             fontSize: '0.6rem',
             fontWeight: 700,
-            letterSpacing: '0.14em',
-            wordSpacing: '0.18em',
+            letterSpacing: isCjk ? '0.08em' : '0.14em',
+            wordSpacing: displayWordSpacing,
             color: palette.inkSoft,
           }}
         >
           <span>☽</span>
-          <span>
-            SANCTUARY {chamber.roman} · {chamber.englishTitle} · ZODIAC
-          </span>
+          <span>{ch.sillText}</span>
           <span>☾</span>
         </div>
       </div>
@@ -543,7 +547,7 @@ export function ContactChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z +170mm · BOTANICAL FRAME"
+        data-plane-label={t.planes.botanical}
         style={{
           ['--plane-z' as string]: '170px',
           ['--plane-parallax' as string]: '0.42',

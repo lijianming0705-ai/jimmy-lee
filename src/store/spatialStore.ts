@@ -1,10 +1,14 @@
 import { create } from 'zustand';
 import { PROFILE } from '../data/profile';
+import { detectInitialLocale, getLocaleOption, type Locale } from '../data/i18n';
 
 export const STATION_COUNT = 5;
 export type TransitionDirection = 'forward' | 'backward';
 
+const LOCALE_STORAGE_KEY = 'mucha-atelier-locale';
+
 export interface SpatialState {
+  locale: Locale;
   targetProgress: number;
   activeStation: number;
   transitionDirection: TransitionDirection;
@@ -17,6 +21,7 @@ export interface SpatialState {
   copiedEmail: boolean;
   pulseCount: number;
   lastPulseAt: number;
+  setLocale: (locale: Locale) => void;
   setActiveStation: (stationIndex: number) => void;
   setTargetProgress: (progress: number) => void;
   goToStation: (stationIndex: number) => void;
@@ -45,6 +50,7 @@ function clampSigned(value: number): number {
 }
 
 export const useSpatialStore = create<SpatialState>((set, get) => ({
+  locale: detectInitialLocale(),
   targetProgress: 0,
   activeStation: 0,
   transitionDirection: 'forward',
@@ -57,6 +63,20 @@ export const useSpatialStore = create<SpatialState>((set, get) => ({
   copiedEmail: false,
   pulseCount: 0,
   lastPulseAt: 0,
+
+  setLocale: (locale) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+      }
+    } catch {
+      // Ignore storage access errors in private mode or sandboxed iframes
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = getLocaleOption(locale).htmlLang;
+    }
+    set({ locale });
+  },
 
   setActiveStation: (stationIndex) => {
     const clamped = Math.max(0, Math.min(STATION_COUNT - 1, stationIndex));

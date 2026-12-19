@@ -1,12 +1,13 @@
 import { useRef, type CSSProperties, type JSX } from 'react';
 import { flushSync } from 'react-dom';
-import { MUCHA_CHAMBERS, PROFILE, type ProjectItem } from '../../data/profile';
+import { MUCHA_CHAMBERS, type ProjectItem } from '../../data/profile';
+import { getLocalizedContent } from '../../data/i18n';
 import { useSpatialStore } from '../../store/spatialStore';
 import { MuchaArchFrame } from '../mucha/MuchaArchFrame';
 import { ByzantineHaloSVG } from '../mucha/ByzantineHaloSVG';
 import { BotanicalForegroundSVG } from '../mucha/BotanicalForegroundSVG';
 import { ProjectDiagramSVG } from '../mucha/ProjectDiagramSVG';
-import type { ChamberViewProps } from './OriginChamber';
+import { MuchaLithographPicture, type ChamberViewProps } from './OriginChamber';
 
 function getChamberVars(index: number): CSSProperties {
   const { palette } = MUCHA_CHAMBERS[index];
@@ -33,11 +34,17 @@ export function ProjectsChamber({
 }: ChamberViewProps): JSX.Element {
   const chamber = MUCHA_CHAMBERS[3];
   const { palette } = chamber;
+  const locale = useSpatialStore((s) => s.locale);
   const selectProject = useSpatialStore((s) => s.selectProject);
   const ambientPaused = useSpatialStore((s) => s.ambientPaused);
   const pulseCount = useSpatialStore((s) => s.pulseCount);
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const t = getLocalizedContent(locale);
+  const ch = t.chambers[3];
+  const isCjk = locale !== 'en';
+  const displayWordSpacing = isCjk ? '0.06em' : '0.18em';
   const depthAttenuation = Math.max(0.35, 1 - distanceFactor * 0.25);
+  const showBackdropArt = isActive || distanceFactor <= 1.2 || exploded;
 
   const posterAccents = [palette.secondary, palette.primary, palette.tertiary, '#5E7C6D'];
 
@@ -97,7 +104,7 @@ export function ProjectsChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -320mm · VELLUM SUNBURST"
+        data-plane-label={t.planes.sunburst}
         style={{
           ['--plane-z' as string]: '-320px',
           ['--plane-parallax' as string]: '-0.55',
@@ -149,7 +156,7 @@ export function ProjectsChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -180mm · BYZANTINE HALO"
+        data-plane-label={t.planes.halo}
         style={{
           ['--plane-z' as string]: '-180px',
           ['--plane-parallax' as string]: '-0.32',
@@ -165,7 +172,7 @@ export function ProjectsChamber({
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
             size="clamp(360px, 48vw, 600px)"
-            paused={ambientPaused}
+            paused={ambientPaused || (!isActive && distanceFactor > 1.1)}
             pulseCount={pulseCount}
             glyphs={['I', 'II', 'III', 'IV', '✦', '❋', '◇', '✧', '✦', '❋', '◇', '✧']}
           />
@@ -176,7 +183,7 @@ export function ProjectsChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z -60mm · LITHOGRAPH PLATE"
+        data-plane-label={t.planes.lithograph}
         style={{
           ['--plane-z' as string]: '-60px',
           ['--plane-parallax' as string]: '-0.14',
@@ -200,26 +207,22 @@ export function ProjectsChamber({
             transition: 'opacity 0.45s ease',
           }}
         >
-          <img
-            src={chamber.artPath}
-            alt=""
-            loading="eager"
-            decoding="async"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: '50% 24%',
-              display: 'block',
-            }}
-          />
+          {showBackdropArt && (
+            <MuchaLithographPicture
+              chamber={chamber}
+              alt=""
+              sizes="(max-width: 820px) 240px, 430px"
+              priority="low"
+              style={{ objectPosition: '50% 24%' }}
+            />
+          )}
         </div>
       </div>
 
       {/* Plane 4: Interactive Arch & Content Plane */}
       <div
-        className="mucha-plane"
-        data-plane-label="Z 0mm · PROSCENIUM & CONTENT"
+        className="mucha-plane mucha-chamber-p4"
+        data-plane-label={t.planes.proscenium}
         style={{
           ['--plane-z' as string]: '0px',
           ['--plane-parallax' as string]: '0',
@@ -232,6 +235,7 @@ export function ProjectsChamber({
         }}
       >
         <div
+          className="mucha-chamber-p4-inner"
           style={{
             width: 'min(1030px, 100%)',
             maxHeight: '100%',
@@ -243,8 +247,8 @@ export function ProjectsChamber({
           <MuchaArchFrame
             roman={chamber.roman}
             title={chamber.frenchTitle}
-            subtitle={chamber.allegorySubtitle}
-            bannerText={`${chamber.roman} · EXPOSITION UNIVERSELLE · ${chamber.chineseTitle}`}
+            subtitle={ch.allegorySubtitle}
+            bannerText={`${chamber.roman} · ${chamber.frenchTitle} · ${ch.localizedTitle}`}
             accentColor={palette.primary}
             secondaryColor={palette.secondary}
             goldColor={palette.gold}
@@ -290,18 +294,12 @@ export function ProjectsChamber({
                       border: `1px solid ${palette.ink}`,
                     }}
                   >
-                    <img
-                      src={chamber.artPath}
-                      alt="Alphonse Mucha style allegory of La Grande Exposition Universelle 1900 lifting a stained-glass lantern"
-                      loading="eager"
-                      decoding="async"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: '50% 18%',
-                        display: 'block',
-                      }}
+                    <MuchaLithographPicture
+                      chamber={chamber}
+                      alt={ch.artAlt}
+                      sizes="64px"
+                      priority="low"
+                      style={{ objectPosition: '50% 18%' }}
                     />
                   </div>
                 </div>
@@ -309,43 +307,44 @@ export function ProjectsChamber({
                   <p
                     style={{
                       margin: '0 0 1px',
-                      fontFamily: "'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-serif)',
                       fontSize: '0.76rem',
                       fontWeight: 700,
-                      letterSpacing: '0.2em',
+                      letterSpacing: isCjk ? '0.1em' : '0.2em',
                       color: palette.primary,
                       textTransform: 'uppercase',
                     }}
                   >
-                    1900 GRAND EXPOSITION · SELECTED WORKS
+                    {t.projects.eyebrow}
                   </p>
                   <h2
                     id="chamber-heading-3"
                     tabIndex={-1}
                     style={{
                       margin: 0,
-                      fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                      fontFamily: 'var(--mucha-font-display)',
                       fontSize: 'clamp(1.2rem, 2.15vw, 1.78rem)',
                       color: palette.ink,
                       letterSpacing: '0.06em',
-                      wordSpacing: '0.2em',
+                      wordSpacing: isCjk ? '0.06em' : '0.2em',
                       outline: 'none',
                     }}
                   >
-                    {chamber.frenchTitle}
+                    {t.projects.heading}
                   </h2>
                 </div>
               </div>
 
               {/* Four 1900 Exposition Exhibition Poster Cards */}
               <div
+                className="mucha-projects-grid"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
                   gap: 'clamp(8px, 1.25vw, 14px)',
                 }}
               >
-                {PROFILE.projects.map((project, idx) => {
+                {t.profile.projects.map((project, idx) => {
                   const accent = posterAccents[idx] ?? palette.primary;
                   return (
                     <article
@@ -371,7 +370,6 @@ export function ProjectsChamber({
                         scale: '1',
                       }}
                     >
-                      {/* Roman plate medallion */}
                       <span
                         style={{
                           fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
@@ -388,8 +386,8 @@ export function ProjectsChamber({
                         {ROMAN_INDICES[idx] ?? project.index} · {project.index}
                       </span>
 
-                      {/* Engraved Patent Diagram */}
                       <div
+                        className="mucha-project-diagram"
                         style={{
                           width: '100%',
                           aspectRatio: '400 / 260',
@@ -413,10 +411,10 @@ export function ProjectsChamber({
                       <span
                         className="mucha-ribbon-pill"
                         style={{
-                          fontFamily: "'Cormorant Garamond', Georgia, serif",
+                          fontFamily: 'var(--mucha-font-serif)',
                           fontSize: '0.68rem',
                           fontWeight: 700,
-                          letterSpacing: '0.12em',
+                          letterSpacing: isCjk ? '0.06em' : '0.12em',
                           color: accent,
                           textTransform: 'uppercase',
                         }}
@@ -441,9 +439,9 @@ export function ProjectsChamber({
                       <p
                         style={{
                           margin: 0,
-                          fontFamily: "'Cormorant Garamond', Georgia, serif",
+                          fontFamily: 'var(--mucha-font-serif)',
                           fontSize: '0.82rem',
-                          lineHeight: 1.3,
+                          lineHeight: 1.32,
                           fontWeight: 600,
                           color: palette.inkSoft,
                         }}
@@ -451,7 +449,6 @@ export function ProjectsChamber({
                         {project.summary}
                       </p>
 
-                      {/* Tech stack capsules */}
                       <div
                         style={{
                           display: 'flex',
@@ -466,7 +463,7 @@ export function ProjectsChamber({
                           <span
                             key={tech}
                             style={{
-                              fontFamily: "'Cormorant Garamond', Georgia, serif",
+                              fontFamily: 'var(--mucha-font-serif)',
                               fontSize: '0.68rem',
                               fontWeight: 700,
                               color: palette.ink,
@@ -483,7 +480,7 @@ export function ProjectsChamber({
 
                       <button
                         type="button"
-                        className="mucha-seal-btn mucha-gold-foil mucha-interactive"
+                        className="mucha-seal-btn mucha-gold-foil mucha-interactive mucha-project-cta"
                         onClick={() => handleInspectFolio(project)}
                         style={{
                           cursor: 'pointer',
@@ -494,17 +491,17 @@ export function ProjectsChamber({
                           border: `1.2px solid ${palette.ink}`,
                           background: `linear-gradient(135deg, ${palette.goldBright}, ${palette.gold})`,
                           color: palette.ink,
-                          fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+                          fontFamily: 'var(--mucha-font-display)',
                           fontSize: '0.64rem',
                           fontWeight: 700,
-                          letterSpacing: '0.12em',
-                          wordSpacing: '0.16em',
+                          letterSpacing: isCjk ? '0.08em' : '0.12em',
+                          wordSpacing: displayWordSpacing,
                           translate: '0px',
                           rotate: '0deg',
                           scale: '1',
                         }}
                       >
-                        INSPECT FOLIO
+                        {t.projects.inspectCta}
                       </button>
                     </article>
                   );
@@ -517,9 +514,9 @@ export function ProjectsChamber({
 
       {/* Plane 5: Ribbon Cartouche & Gold Filigree */}
       <div
-        className="mucha-plane mucha-plane--decorative"
+        className="mucha-plane mucha-plane--decorative mucha-chamber-p5"
         aria-hidden="true"
-        data-plane-label="Z +90mm · GILDED CARTOUCHE"
+        data-plane-label={t.planes.cartouche}
         style={{
           ['--plane-z' as string]: '90px',
           ['--plane-parallax' as string]: '0.22',
@@ -531,6 +528,7 @@ export function ProjectsChamber({
         }}
       >
         <div
+          className="mucha-chamber-sill-pill"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -540,18 +538,16 @@ export function ProjectsChamber({
             border: `1px solid ${palette.gold}`,
             background: 'rgba(242, 229, 202, 0.94)',
             boxShadow: '0 4px 14px rgba(42, 28, 26, 0.14)',
-            fontFamily: "'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif",
+            fontFamily: 'var(--mucha-font-display)',
             fontSize: '0.6rem',
             fontWeight: 700,
-            letterSpacing: '0.14em',
-            wordSpacing: '0.18em',
+            letterSpacing: isCjk ? '0.08em' : '0.14em',
+            wordSpacing: displayWordSpacing,
             color: palette.inkSoft,
           }}
         >
           <span>✿</span>
-          <span>
-            EXPOSITION {chamber.roman} · {chamber.englishTitle} · PARIS 1900
-          </span>
+          <span>{ch.sillText}</span>
           <span>✿</span>
         </div>
       </div>
@@ -560,7 +556,7 @@ export function ProjectsChamber({
       <div
         className="mucha-plane mucha-plane--decorative"
         aria-hidden="true"
-        data-plane-label="Z +170mm · BOTANICAL FRAME"
+        data-plane-label={t.planes.botanical}
         style={{
           ['--plane-z' as string]: '170px',
           ['--plane-parallax' as string]: '0.42',
