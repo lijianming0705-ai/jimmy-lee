@@ -2,11 +2,16 @@ import { create } from 'zustand';
 import { PROFILE } from '../data/profile';
 
 export const STATION_COUNT = 5;
+export type TransitionDirection = 'forward' | 'backward';
 
-interface SpatialState {
+export interface SpatialState {
   targetProgress: number;
   activeStation: number;
+  transitionDirection: TransitionDirection;
   autoCruise: boolean;
+  atelierExplodedView: boolean;
+  ambientPaused: boolean;
+  pointerParallax: { x: number; y: number };
   selectedProjectId: string | null;
   activeSkillDomainIndex: number;
   copiedEmail: boolean;
@@ -18,6 +23,10 @@ interface SpatialState {
   stepStation: (direction: -1 | 1) => void;
   addScrollDelta: (delta: number) => void;
   toggleAutoCruise: () => void;
+  toggleAtelierView: () => void;
+  setAtelierView: (enabled: boolean) => void;
+  toggleAmbientPaused: () => void;
+  setPointerParallax: (x: number, y: number) => void;
   selectProject: (projectId: string | null) => void;
   setActiveSkillDomain: (index: number) => void;
   triggerSignalPulse: () => void;
@@ -30,10 +39,19 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
+function clampSigned(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(-1, Math.min(1, value));
+}
+
 export const useSpatialStore = create<SpatialState>((set, get) => ({
   targetProgress: 0,
   activeStation: 0,
+  transitionDirection: 'forward',
   autoCruise: false,
+  atelierExplodedView: false,
+  ambientPaused: false,
+  pointerParallax: { x: 0, y: 0 },
   selectedProjectId: null,
   activeSkillDomainIndex: 0,
   copiedEmail: false,
@@ -42,20 +60,34 @@ export const useSpatialStore = create<SpatialState>((set, get) => ({
 
   setActiveStation: (stationIndex) => {
     const clamped = Math.max(0, Math.min(STATION_COUNT - 1, stationIndex));
-    if (get().activeStation !== clamped) {
-      set({ activeStation: clamped });
+    const current = get().activeStation;
+    if (current !== clamped) {
+      set({
+        activeStation: clamped,
+        transitionDirection: clamped >= current ? 'forward' : 'backward',
+      });
     }
   },
 
   setTargetProgress: (progress) => {
-    set({ targetProgress: clamp01(progress) });
+    const clamped = clamp01(progress);
+    const current = get().targetProgress;
+    set({
+      targetProgress: clamped,
+      ...(clamped !== current
+        ? { transitionDirection: clamped >= current ? 'forward' : 'backward' }
+        : {}),
+    });
   },
 
   goToStation: (stationIndex) => {
     const clamped = Math.max(0, Math.min(STATION_COUNT - 1, stationIndex));
+    const transitionDirection: TransitionDirection =
+      clamped >= get().activeStation ? 'forward' : 'backward';
     set({
       targetProgress: clamped / (STATION_COUNT - 1),
       activeStation: clamped,
+      transitionDirection,
       autoCruise: false,
       selectedProjectId: null,
     });
@@ -73,6 +105,7 @@ export const useSpatialStore = create<SpatialState>((set, get) => ({
     const shouldClearProject = get().selectedProjectId !== null && Math.abs(delta) > 0.008;
     set({
       targetProgress: nextProgress,
+      transitionDirection: delta >= 0 ? 'forward' : 'backward',
       autoCruise: false,
       ...(shouldClearProject ? { selectedProjectId: null } : {}),
       activeStation: nearest,
@@ -84,6 +117,27 @@ export const useSpatialStore = create<SpatialState>((set, get) => ({
       autoCruise: !state.autoCruise,
       selectedProjectId: null,
     }));
+  },
+
+  toggleAtelierView: () => {
+    set((state) => ({ atelierExplodedView: !state.atelierExplodedView }));
+  },
+
+  setAtelierView: (enabled) => {
+    set({ atelierExplodedView: enabled });
+  },
+
+  toggleAmbientPaused: () => {
+    set((state) => ({ ambientPaused: !state.ambientPaused }));
+  },
+
+  setPointerParallax: (x, y) => {
+    set({
+      pointerParallax: {
+        x: clampSigned(x),
+        y: clampSigned(y),
+      },
+    });
   },
 
   selectProject: (projectId) => {

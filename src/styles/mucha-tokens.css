@@ -1,0 +1,400 @@
+/* ==========================================================================
+   L'Atelier de Jimmy Lee — 1898 Alphonse Mucha Design Tokens & 3D Theatre
+   ========================================================================== */
+
+:root {
+  /* Canonical Lithograph Parchment & Sepia Ink Palette */
+  --mucha-parchment: #f5ecd9;
+  --mucha-parchment-deep: #e4d3b4;
+  --mucha-vellum: #faf3e3;
+  --mucha-ink: #2c1e18;
+  --mucha-ink-soft: #5c4033;
+  --mucha-gold: #c89d54;
+  --mucha-gold-bright: #dfb86b;
+  --mucha-gold-deep: #8f692a;
+
+  /* Active Chamber Chromatic Overrides */
+  --mucha-primary: #c89d54;
+  --mucha-secondary: #e0a890;
+  --mucha-tertiary: #8fb3a1;
+  --mucha-glow: rgba(216, 173, 92, 0.34);
+
+  /* Editorial & Display Typography */
+  --mucha-font-display: 'Cinzel Decorative', 'Cormorant Garamond', Georgia, serif;
+  --mucha-font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --mucha-font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --mucha-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Live Pointer & Exploded-Layer Theatre Coordinates */
+  --pointer-x: 0;
+  --pointer-y: 0;
+  --explode-factor: 1;
+
+  /* Motion Curves & Elevation */
+  --mucha-ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+  --mucha-shadow-vellum:
+    0 12px 28px -10px rgba(44, 30, 24, 0.22),
+    0 2px 6px rgba(44, 30, 24, 0.1),
+    inset 0 1px 0 rgba(255, 252, 244, 0.88);
+  --mucha-shadow-elevated:
+    0 22px 48px -14px rgba(44, 30, 24, 0.3),
+    0 4px 12px rgba(44, 30, 24, 0.12),
+    inset 0 1px 0 rgba(255, 252, 244, 0.92);
+}
+
+/* --------------------------------------------------------------------------
+   Metallic Gold-Foil Shimmer Utility (pointer-reactive)
+   -------------------------------------------------------------------------- */
+.mucha-gold-foil {
+  background-image: linear-gradient(
+    118deg,
+    var(--mucha-gold-deep) 0%,
+    var(--mucha-gold) 24%,
+    var(--mucha-gold-bright) 44%,
+    #f6e7be 52%,
+    var(--mucha-gold) 68%,
+    var(--mucha-gold-deep) 100%
+  );
+  background-size: 220% 220%;
+  background-position:
+    calc(50% + var(--pointer-x, 0) * 32%)
+    calc(50% + var(--pointer-y, 0) * 24%);
+  transition: background-position 0.35s var(--mucha-ease-atelier);
+}
+
+.mucha-gold-foil-text {
+  background-image: linear-gradient(
+    115deg,
+    #8f692a 0%,
+    #c89d54 26%,
+    #e8cb84 48%,
+    #c89d54 70%,
+    #7a5620 100%
+  );
+  background-size: 220% 100%;
+  background-position: calc(50% + var(--pointer-x, 0) * 36%) 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Individual Transform Identity Defaults (Modern Web Guidance)
+   Prevents hover lifts/scales from clobbering composed 3D transforms or
+   triggering unexpected stacking-context shifts.
+   -------------------------------------------------------------------------- */
+.mucha-interactive,
+.mucha-card,
+.mucha-seal-btn,
+.mucha-ribbon-pill {
+  translate: 0px 0px;
+  rotate: 0deg;
+  scale: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Paper-Cut Vellum Plaque & Art Nouveau Surface Primitives
+   -------------------------------------------------------------------------- */
+.mucha-card {
+  position: relative;
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 251, 241, 0.92) 0%,
+      rgba(245, 236, 217, 0.88) 60%,
+      rgba(233, 218, 190, 0.9) 100%
+    );
+  border: 1.5px solid rgba(44, 30, 24, 0.28);
+  border-radius: 14px;
+  box-shadow: var(--mucha-shadow-vellum);
+  color: var(--mucha-ink);
+  transition:
+    translate 0.3s var(--mucha-ease-atelier),
+    scale 0.3s var(--mucha-ease-atelier),
+    border-color 0.28s ease,
+    box-shadow 0.32s var(--mucha-ease-atelier),
+    background-color 0.28s ease;
+}
+
+/* Inner hairline gilt frame */
+.mucha-card::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(200, 157, 84, 0.42);
+  pointer-events: none;
+}
+
+.mucha-card:is(:hover, :focus-within) {
+  border-color: rgba(168, 124, 52, 0.7);
+  box-shadow: var(--mucha-shadow-elevated);
+}
+
+/* Ornate Wax/Brass Seal Button */
+.mucha-seal-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.56rem 1.15rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--mucha-ink);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 249, 235, 0.96) 0%,
+      rgba(238, 222, 190, 0.96) 100%
+    );
+  color: var(--mucha-ink);
+  font-family: var(--mucha-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  word-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    0 3px 10px rgba(44, 30, 24, 0.14),
+    inset 0 0 0 2px rgba(200, 157, 84, 0.45);
+  transition:
+    translate 0.24s var(--mucha-ease-atelier),
+    scale 0.24s var(--mucha-ease-atelier),
+    color 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.26s var(--mucha-ease-atelier);
+}
+
+.mucha-seal-btn:hover {
+  translate: 0px -1px;
+  border-color: var(--mucha-gold-deep);
+  box-shadow:
+    0 7px 18px rgba(44, 30, 24, 0.2),
+    0 0 0 2px rgba(200, 157, 84, 0.28),
+    inset 0 0 0 2px rgba(223, 184, 107, 0.72);
+}
+
+.mucha-seal-btn:active {
+  translate: 0px 0px;
+  scale: 0.975;
+}
+
+.mucha-seal-btn[aria-pressed='true'],
+.mucha-seal-btn.is-active {
+  background:
+    linear-gradient(
+      140deg,
+      var(--mucha-gold-deep) 0%,
+      var(--mucha-gold) 48%,
+      var(--mucha-gold-bright) 100%
+    );
+  color: #1f140f;
+  border-color: var(--mucha-ink);
+  box-shadow:
+    0 5px 16px rgba(143, 105, 42, 0.36),
+    inset 0 1px 0 rgba(255, 248, 224, 0.75);
+}
+
+/* Shared airy Belle Époque spacing for any Cinzel Decorative label */
+.mucha-display-spaced {
+  font-family: var(--mucha-font-display);
+  letter-spacing: 0.055em;
+  word-spacing: 0.16em;
+}
+
+/* Flowing Art Nouveau Ribbon Pill */
+.mucha-ribbon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 157, 84, 0.65);
+  background: rgba(250, 243, 227, 0.88);
+  color: var(--mucha-ink-soft);
+  font-family: var(--mucha-font-serif);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  word-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow:
+    0 1px 4px rgba(44, 30, 24, 0.08),
+    inset 0 0 0 1px rgba(255, 252, 244, 0.75);
+  transition:
+    color 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    translate 0.24s var(--mucha-ease-atelier);
+}
+
+/* Brass Astrolabe Skill / Progress Gauge */
+.mucha-gauge-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(44, 30, 24, 0.14) 0%,
+    rgba(92, 64, 51, 0.09) 100%
+  );
+  border: 1px solid rgba(44, 30, 24, 0.22);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(44, 30, 24, 0.16);
+}
+
+.mucha-gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--mucha-gold-deep) 0%,
+    var(--mucha-primary) 55%,
+    var(--mucha-gold-bright) 100%
+  );
+  transform-origin: left center;
+  transition: transform 0.65s var(--mucha-ease-atelier), width 0.65s var(--mucha-ease-atelier);
+}
+
+/* --------------------------------------------------------------------------
+   6-Plane 3D Paper-Theatre Spatial Architecture
+   -------------------------------------------------------------------------- */
+.mucha-theatre-viewport {
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  padding-block: 68px 88px;
+}
+
+.mucha-world-camera {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mucha-chamber-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: min(1160px, 92vw);
+  max-height: calc(100dvh - 168px);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+@media (max-height: 760px) {
+  .mucha-theatre-viewport {
+    padding-block: 60px 76px;
+  }
+
+  .mucha-chamber-node {
+    max-height: calc(100dvh - 148px);
+  }
+}
+
+.mucha-chamber-stage {
+  transform-style: preserve-3d;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.9s var(--mucha-ease-atelier);
+}
+
+.mucha-chamber-stage.is-exploded {
+  transform: rotateX(10deg) rotateY(-22deg) scale(0.74);
+  --explode-factor: 1.55;
+}
+
+.mucha-plane {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--pointer-x, 0) * var(--plane-parallax, 0) * 34px),
+    calc(var(--pointer-y, 0) * var(--plane-parallax, 0) * 24px),
+    calc(var(--plane-z, 0px) * var(--explode-factor, 1))
+  );
+  transition:
+    transform 0.75s var(--mucha-ease-atelier),
+    opacity 0.45s ease;
+}
+
+.mucha-plane--decorative {
+  pointer-events: none;
+}
+
+/* Subtle gilded paper-edge outline & depth plaque when 3D Layer View is active */
+.mucha-chamber-stage.is-exploded .mucha-plane {
+  outline: 1px dashed rgba(200, 157, 84, 0.72);
+  outline-offset: -1px;
+  box-shadow:
+    inset 0 0 0 1px rgba(250, 243, 227, 0.55),
+    0 18px 42px -18px rgba(44, 30, 24, 0.24);
+  border-radius: 16px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label]::after {
+  content: attr(data-plane-label);
+  position: absolute;
+  top: 10px;
+  right: -12px;
+  z-index: 40;
+  padding: 0.24rem 0.64rem;
+  border-radius: 999px;
+  border: 1px solid #c89d54;
+  background: #2c1e18;
+  color: #f5e6c4;
+  font-family: var(--mucha-font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  word-spacing: 0.16em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(82%) translateZ(6px);
+  box-shadow:
+    0 5px 14px rgba(44, 30, 24, 0.36),
+    inset 0 1px 0 rgba(255, 244, 210, 0.22);
+}
+
+/* Perspective-compensated staircase ladder along the right margin so all 6
+   depth plaques project cleanly ~40–47px apart vertically with zero overlap */
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="BOTANICAL"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(6)[data-plane-label]::after {
+  top: -42px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="CARTOUCHE"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(5)[data-plane-label]::after {
+  top: 2px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="PROSCENIUM"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(4)[data-plane-label]::after {
+  top: 52px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="LITHOGRAPH"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(3)[data-plane-label]::after {
+  top: 108px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="BYZANTINE"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(2)[data-plane-label]::after {
+  top: 174px;
+}
+
+.mucha-chamber-stage.is-exploded .mucha-plane[data-plane-label*="SUNBURST"]::after,
+.mucha-chamber-stage.is-exploded .mucha-plane:nth-child(1)[data-plane-label]::after {
+  top: 248px;
+}

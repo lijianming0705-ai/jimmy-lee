@@ -1,11 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useFont } from '@react-three/drei';
-import { helvetikerBoldUrl } from './assets/fonts/fonts';
-import App from './App';
+import '@fontsource/cinzel-decorative/400.css';
+import '@fontsource/cinzel-decorative/700.css';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
 import './index.css';
-
-useFont.preload(helvetikerBoldUrl);
+import './styles/mucha-tokens.css';
+import './styles/transitions.css';
+import App from './App';
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
